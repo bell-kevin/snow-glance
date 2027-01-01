@@ -6,10 +6,10 @@ jobs:
   again:
     runs-on: ubuntu-latest
     timeout-minutes: 35
-    strategy: { fail-fast: false, matrix: { i: [1, 2, 3, 4] } }
+    strategy: { fail-fast: false, matrix: { i: [1, 2, 3, 4, 5, 6] } }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with: { python-version: '3.13' }
       - run: pip install -q -r cameras/requirements.txt
-      - run: bash probe/again.sh ${{ matrix.i }} 4 siglip,dinos,clip32
+      - run: bash probe/again.sh ${{ matrix.i }} 6 siglip,dinos,clip32
