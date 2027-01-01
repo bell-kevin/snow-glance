@@ -2,7 +2,8 @@
  * Opens the built site on several phone sizes, upright and sideways, with letters as big as some people have them,
  * and looks for what goes wrong there: things on top of each other, cut off or wider than the screen.
  *
- *   node tests/browser/phones.mjs [address of a live site]
+ *   npx playwright install chromium   (once)
+ *   node tests/browser/phones.mjs
  */
 import { spawnSync } from 'node:child_process';
 import { createReadStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
