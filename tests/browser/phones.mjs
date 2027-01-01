@@ -53,7 +53,11 @@ const untidy = () => {
     for (const el of bar.querySelectorAll('.search-box, .round')) if (over(box(el), box(card))) found.push(`${name(el)} lies on the card`);
     const r = box(card);
     if (r.left < 0 || r.right > innerWidth || r.bottom > innerHeight || r.top < 0) found.push(`the card runs off the screen: ${JSON.stringify(r)}`);
-    if (card.scrollHeight > card.clientHeight + 2 && !card.querySelector('.list')) found.push(`the card has to be scrolled: ${card.scrollHeight} in ${card.clientHeight}`);
+    // One camera's card may be scrolled on a small screen, but what it says and the way out are there from the start.
+    const over_ = card.scrollHeight - card.clientHeight;
+    if (over_ > 2 && !card.querySelector('.list, .camera-top')) found.push(`the card has to be scrolled: ${card.scrollHeight} in ${card.clientHeight}`);
+    const first = card.querySelector('.camera-top');
+    if (first && (box(first).top < r.top || box(first).bottom > r.bottom)) found.push('the first lines of the card are out of sight');
   }
   const buttons = [...top.querySelectorAll('button, a.big, .themes label, .search-box')].filter(shown).filter((el) => top !== document.body || !el.closest('.list'));
   buttons.forEach((a, i) => {

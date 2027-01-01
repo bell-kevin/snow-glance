@@ -106,7 +106,8 @@ function drawCamera(c: Camera) {
     ${c.owner.show === 'picture' && c.link ? `<a class="picture" href="${safe(c.link)}" target="_blank" rel="noopener"><img src="${safe(c.link)}" alt="The newest picture from this camera" referrerpolicy="no-referrer" /></a>` : ''}
     <p class="${old ? 'warn' : ''}">Picture from ${taken}, ${ago(c.at, now())}.${old ? ' The road may have changed since.' : ''} ${caution(c)}</p>
     <div class="two">${picture}${roadsLink}</div>
-    <p class="note">${safe(c.owner.credit ?? `Camera: ${c.owner.name}`)}. A computer guessed this from one picture. It can be wrong, and it never means a road is safe.</p>`;
+    <p class="note">${safe(c.owner.credit ?? `Camera: ${c.owner.name}`)}. A computer’s guess from one picture. It can be wrong.</p>`;
+  card.scrollTop = 0;
   const img = card.querySelector('img');
   // A picture that won't load leaves no hole, and one that did changes how much of the map is free.
   img?.addEventListener('error', () => { img.parentElement?.remove(); map?.room(); });
