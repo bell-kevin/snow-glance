@@ -3,7 +3,7 @@ import json, random, sys, time, threading, collections
 from common import *
 from pictures import picture
 import weather
-each, warm = int(sys.argv[1]), int(sys.argv[2]); random.seed(int(time.time() // 3600)); eyes = Eyes(); keep = Keep("out")
+each, warm = int(sys.argv[1]), int(sys.argv[2]); random.seed(int(time.time() // 3600)); keep = Keep("out")
 cams = json.load(open("catalog.json")); W = weather.stations(); print(len(W), "stations")
 by = collections.defaultdict(lambda: ([], []))
 for n, c in cams.items():
@@ -24,5 +24,5 @@ def go(names):
         time.sleep(max(0, 1 - time.time() + t))
 T = [threading.Thread(target=go, args=(random.sample(a, min(len(a), each)) + random.sample(b, min(len(b), warm)),)) for a, b in by.values()]
 [t.start() for t in T]; [t.join() for t in T]
-for n, im, at in got: keep.add(n, im, eyes(im), set="live", at=at, **cams[n])
-keep.save(); print(len(keep.meta), collections.Counter(m["owner"] for m in keep.meta), {k: round(v / max(1, len(keep.meta)) / 3 * 1000, 1) for k, v in eyes.t.items()}, "ms per view")
+for n, im, at in got: keep.add(n, im, {}, set="live", at=at, **cams[n])
+keep.save(); print(len(keep.meta), collections.Counter(m["owner"] for m in keep.meta))

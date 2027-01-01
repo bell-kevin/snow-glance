@@ -42,4 +42,4 @@ class Keep:
         for n, v in feats.items(): self.f.setdefault(n, []).append(v)
     def save(self):
         (self.p / "meta.json").write_text(json.dumps(self.meta))
-        np.savez_compressed(self.p / "feats.npz", **{n: np.stack(v).astype(np.float16) for n, v in self.f.items()})
+        if self.f: np.savez_compressed(self.p / "feats.npz", **{n: np.stack(v).astype(np.float16) for n, v in self.f.items()})

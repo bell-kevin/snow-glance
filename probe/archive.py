@@ -2,7 +2,7 @@
 import json, random, sys, time, datetime as dt, csv, io, math, re
 from common import *
 from pictures import get, decode
-random.seed(7); part = int(sys.argv[1]); parts = int(sys.argv[2]); eyes = Eyes(); keep = Keep("out")
+random.seed(7); part = int(sys.argv[1]); parts = int(sys.argv[2]); keep = Keep("out")
 B = "https://mesonet.agron.iastate.edu"
 def rwis(t):
     a, b = t - dt.timedelta(minutes=25), t + dt.timedelta(minutes=5)
@@ -14,7 +14,7 @@ def cams(t):
     d = json.loads(get(f"{B}/geojson/webcam.py?network=IDOT&ts={t:%Y-%m-%dT%H:%M:00Z}", timeout=60)[0])
     return d["features"]
 times = []
-for _ in range(260):
+for _ in range(200):
     y = random.choice(range(2019, 2027)); m = random.choice([(y, 1), (y, 2), (y, 3), (y - 1, 12), (y - 1, 11)])
     times.append(dt.datetime(*m, random.randint(1, 28), random.randint(0, 23), random.choice([0, 20, 40])))
 times = times[part - 1::parts]
@@ -41,8 +41,8 @@ for a, b, t, r in pick:
         try:
             im = decode(get(q["url"])[0])
             if im is None: continue
-            keep.add(q["url"].split("/")[-1][:-4], im, eyes(im), set="iowa", lat=lat, lng=lng, place=q.get("name"), at=str(t), rwis={k: near[k] for k in near if k.startswith("t") or k == "obtime"} if near else None,
+            keep.add(q["url"].split("/")[-1][:-4], im, {}, set="iowa", lat=lat, lng=lng, place=q.get("name"), at=str(t), rwis={k: near[k] for k in near if k.startswith("t") or k == "obtime"} if near else None,
                      km=111 * math.hypot(float(near["latitude"]) - lat, (float(near["longitude"]) - lng) * .74) if near else None)
         except Exception as e: print(q["url"], e)
         time.sleep(.25)
-keep.save(); print(len(keep.meta), {k: round(v / max(1, len(keep.meta)) / 3 * 1000, 1) for k, v in eyes.t.items()}, "ms per view")
+keep.save(); print(len(keep.meta))

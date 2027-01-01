@@ -9,25 +9,38 @@ env:
 jobs:
   archive:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     strategy:
       fail-fast: false
-      matrix: { part: [1, 2] }
+      matrix: { part: [1, 2, 3] }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with: { python-version: '3.13' }
       - run: pip install -q -r cameras/requirements.txt && bash probe/models.sh
-      - run: python probe/archive.py ${{ matrix.part }} 2 44
+      - run: python probe/archive.py ${{ matrix.part }} 3 32
       - run: bash probe/send.sh out set-iowa-${{ matrix.part }}
+      - run: python probe/feats.py 14
+      - run: bash probe/send.sh feat feat-iowa-${{ matrix.part }}
   live:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with: { python-version: '3.13' }
       - run: pip install -q -r cameras/requirements.txt && bash probe/models.sh
       - run: python cameras/catalog.py catalog.json
-      - run: python probe/live.py 60 8
+      - run: python probe/live.py 45 6
       - run: cp catalog.json out/ && bash probe/send.sh out set-night-1
+      - run: python probe/feats.py 14
+      - run: bash probe/send.sh feat feat-night-1
+  newyork:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: '3.13' }
+      - run: pip install -q -r cameras/requirements.txt openpyxl && bash probe/models.sh
+      - run: python probe/newyork.py && python probe/feats.py 10 && cp feat/feats.npz out/ && bash probe/send.sh out set-ny
