@@ -75,7 +75,7 @@ const DUCK = 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML
 async function phone({ width, height, scale = 1, scheme = 'light', duck = false }) {
   const who = `${width}x${height}-${scale}-${scheme}${duck ? '-duck' : ''}`;
   const context = await browser.newContext({
-    viewport: { width, height }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, colorScheme: scheme, reducedMotion: 'reduce', serviceWorkers: 'block',
+    viewport: { width, height }, deviceScaleFactor: 1.5, hasTouch: true, isMobile: true, colorScheme: scheme, reducedMotion: 'reduce', serviceWorkers: 'block',
     geolocation: { latitude: 41.5, longitude: -99.65 }, permissions: ['geolocation'], locale: 'en-US', ...(duck ? { userAgent: DUCK } : {}),
   });
   const page = await context.newPage();
@@ -127,7 +127,7 @@ async function phone({ width, height, scale = 1, scheme = 'light', duck = false 
     await see('8-about-dark');
   } catch (e) {
     problems.push(`${who}: ${e.message.split('\n')[0]}`);
-    await page.screenshot({ path: join(out, `${who}-stuck.png`) });
+    await page.screenshot({ path: join(out, `${who}-stuck.png`), timeout: 8000 }).catch(() => {});
   }
   await context.close();
 }

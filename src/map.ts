@@ -181,12 +181,15 @@ export function makeMap(holder: HTMLElement, start: (Spot & { zoom: number }) | 
     const card = document.getElementById('card')?.getBoundingClientRect();
     const bar = document.querySelector('.bar')?.getBoundingClientRect();
     const beside = card && card.width < box.width * 0.6 && card.height > 0 && box.width > box.height;
-    map.setPadding({
+    const next = {
       top: beside ? 0 : Math.round(bar?.height ?? 0),
       bottom: card && !beside ? Math.min(Math.round(box.height * 0.6), Math.round(box.bottom - card.top)) : 0,
       left: beside ? Math.round(card.right - box.left) : 0,
       right: 0,
-    });
+    };
+    // Setting it moves the map, which draws the card again, which asks for room again.
+    const was = map.getPadding();
+    if ((Object.keys(next) as (keyof typeof next)[]).some((k) => Math.abs((was[k] ?? 0) - next[k]) > 3)) map.setPadding(next);
   };
   room();
 
