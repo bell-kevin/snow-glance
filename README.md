@@ -28,7 +28,7 @@ It was tried on pictures from cameras it had never seen: 1,337 pictures from 958
 - **Of the 36 snowy roads it missed,** it couldn't tell for 26, called 9 dry and 1 wet.
 - **At night** about a third of the pictures are too dark, foggy or blurry for anyone to tell (147 of 480 picked at random on one cold night). It says "can't tell" for nearly all of those.
 
-**Who decided what was right:** Claude, the AI that wrote this, looked at 1,539 pictures one by one without knowing what the model said, and set 363 aside because it couldn't decide itself. Six researchers sorted the 161 pictures from New York, and those count where at least four agreed. So the hardest pictures aren't in the table, and in real life it will do a little worse.
+**Who decided what was right:** Claude, the AI that wrote this, looked at 1,539 pictures one by one without knowing what the model said, and set 363 aside because it couldn't decide itself. Six researchers sorted the 161 pictures from New York, and those count where at least four agreed. So the hardest pictures aren't in the table, and how sure it has to be was picked with these same pictures. In real life it will do a little worse.
 
 **What it finds hard:**
 
