@@ -20,6 +20,8 @@
   --low: max(env(safe-area-inset-bottom), env(safe-area-inset-top));
   /* Where the search box ends, which is lower with large letters (src/lib/letters.ts). */
   --bar: max(3.6rem, 1.6rem + 1.5rem * var(--letters, 1));
+  /* The room that the ring around a chosen camera needs between the search box and the card (src/map.ts). */
+  --ring: calc(46px * min(1.35, var(--letters, 1)) + 16px);
   /* How wide the card stands beside the map on a phone held sideways. */
   --side: min(max(23rem, 17rem * var(--letters, 1)), 50vw);
   font-family: 'Figtree Variable', system-ui, sans-serif;
@@ -97,6 +99,7 @@ svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-line
   border-radius: 1.5rem; background: var(--paper); box-shadow: 0 0 0 1px var(--edge), 0 0.3rem 1.5rem var(--shade);
 }
 .card-open { overflow: hidden; max-height: 68%; }
+.card-camera { max-height: calc(100% - var(--bar) - var(--ring) - 0.6rem - var(--low)); }
 h1 { font-size: 1.25rem; line-height: 1.2; font-weight: 750; letter-spacing: -0.01em; text-wrap: balance; }
 .note { font-size: 0.8125rem; line-height: 1.4; color: var(--soft); }
 .card > * { flex-shrink: 0; }
@@ -129,17 +132,21 @@ h1 { font-size: 1.25rem; line-height: 1.2; font-weight: 750; letter-spacing: -0.
 .badge-wet { background: #0e9fb5; }
 .badge-dry { background: #d98a1f; }
 .badge-unsure { background: #6f7887; }
-.badge-big { width: 3.1rem; height: 3.1rem; }
 
-/* One camera */
-.camera-top { display: flex; align-items: center; gap: 0.75rem; }
-.camera-top > div { flex: 1; min-width: 0; }
-.camera-top p { color: var(--soft); overflow-wrap: anywhere; line-height: 1.3; }
-.camera-top .round { align-self: start; margin: -0.25rem -0.35rem 0 0; width: 2.75rem; height: 2.75rem; }
-.picture { display: block; width: 100%; border-radius: 0.9rem; overflow: hidden; background: var(--press); }
+/* One camera, in as little room as its words need */
+.card-camera { gap: 0.5rem; }
+.camera-top { display: flex; align-items: center; gap: 0.6rem; margin: -0.3rem 0 -0.1rem; }
+.camera-top h1 { flex: 1; min-width: 0; }
+.camera-top .round { margin-right: -0.35rem; width: 2.75rem; height: 2.75rem; }
+.place { font-weight: 600; overflow-wrap: anywhere; line-height: 1.25; }
+.card-camera > p { line-height: 1.35; }
+.card-camera .newest { margin-top: -0.3rem; }
+/* Square corners: many cameras print the time or their name right up to the edge. */
+.picture { display: block; width: 100%; min-height: 4rem; background: var(--press); }
 .picture img { display: block; width: 100%; max-height: 25svh; object-fit: contain; }
 .warn { padding: 0.65rem 0.85rem; border-radius: 0.9rem; background: var(--warn-back); color: var(--warn); }
 .two { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.two .big { padding-inline: 0.6rem; }
 .big { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; min-height: 2.9rem; padding: 0.4rem 1.1rem; border-radius: 1.45rem; background: var(--act); color: var(--act-text); font-weight: 700; text-decoration: none; text-align: center; }
 .big-plain { background: var(--press); color: var(--ink); }
 .big:active { opacity: 0.8; }
@@ -152,7 +159,7 @@ h1 { font-size: 1.25rem; line-height: 1.2; font-weight: 750; letter-spacing: -0.
    instead, so that the words under it stay in sight. */
 .photo-box { --shape: 1.5; position: relative; flex: 0 1 auto; min-height: min(12rem, (100vw - 1.2rem) / var(--shape)); aspect-ratio: var(--shape); display: flex; justify-content: center; }
 .photo-box p { position: absolute; inset: 0; display: grid; place-content: center; padding: 1rem; color: var(--soft); text-align: center; }
-.photo-box img { height: 100%; max-width: 100%; aspect-ratio: var(--shape); border-radius: 0.9rem; }
+.photo-box img { height: 100%; max-width: 100%; aspect-ratio: var(--shape); }
 .photo-none { aspect-ratio: auto; min-height: 0; }
 .photo-none p { position: static; }
 /* The words wait for the picture's shape, so nothing moves once it's there. */
@@ -180,7 +187,7 @@ h1 { font-size: 1.25rem; line-height: 1.2; font-weight: 750; letter-spacing: -0.
 @media (orientation: landscape) and (min-width: 36rem) {
   .bar { right: auto; width: var(--side); }
   .card { inset: max(4.3rem, var(--bar) + 0.3rem) auto auto 0.6rem; margin: 0; width: calc(var(--side) - 1.2rem); max-width: none; }
-  .card, .card-open { max-height: calc(100% - max(4.3rem, var(--bar) + 0.3rem) - 0.6rem - var(--low)); }
+  .card, .card-open, .card-camera { max-height: calc(100% - max(4.3rem, var(--bar) + 0.3rem) - 0.6rem - var(--low)); }
   /* The button and the words stand on the left, like the card on the map, and the picture gets the room beside them. */
   .photo[open] { --words: min(20rem, 38vw); display: grid; grid-template: auto 1fr / var(--words) 1fr; column-gap: 0.9rem; }
   .photo-back { justify-self: start; }

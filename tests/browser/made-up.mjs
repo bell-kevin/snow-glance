@@ -19,7 +19,7 @@ export function madeUp(at = Math.floor(Date.now() / 1000)) {
   };
   add(41.5, -99.7, 'Route 12 at Long Valley Road, looking west toward the pass and the chain-up area', 'south', 's', 9, 12, -6);
   add(41.52, -99.62, 'Route 12 at Mile 88', 'north', 'w', 8, 31, 0);
-  add(41.44, -99.6, 'Main St at 3rd Ave', 'east', 'd', 6, 190, -3);
+  add(41.4028, -99.6393, 'Main St at 3rd Ave', 'east', 'd', 6, 190, -3);
   add(41.47, -99.68, 'Hill Rd at Mile 2', 'west', 'd', 7, 93, -3);
   // As many as there really are, and as few of them snowy, because long numbers need room.
   for (let i = 0; i < 21640; i++) {

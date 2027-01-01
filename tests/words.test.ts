@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { join } from '../src/data.ts';
 import type { CameraFile, NowFile } from '../src/data.ts';
 import { findPlaces, miles, readQuery } from '../src/search.ts';
+import { clock, zoneOf } from '../src/times.ts';
 import { ago, caution, headline, isOld, summary } from '../src/words.ts';
 
 const owners = { a: { name: 'A road department', state: 'Ohio', link: 'https://example.com/', show: 'link' as const } };
@@ -61,4 +62,21 @@ test('towns and ZIP codes', () => {
   assert.equal(findPlaces({ text: 'springfield', state: 'IL', file: 's' }, rows, null)[0].label, 'Springfield, IL');
   assert.equal(findPlaces({ text: 'springfield', state: '', file: 's' }, rows, { lat: 39.8, lng: -89.6 })[0].label, 'Springfield, IL');
   assert.ok(Math.abs(miles({ lat: 40, lng: -100 }, { lat: 41, lng: -100 }) - 69) < 1);
+});
+
+test('gives a picture the time on the clock beside its road', () => {
+  const at = Date.UTC(2027, 0, 1, 15, 32) / 1000;
+  const spot = (state: string, lat: number, lng: number) => ({ owner: { state }, lat, lng });
+  assert.match(clock(at, spot('Washington', 47.4, -121.4)), /^7:32\sAM( PST)?$/);
+  assert.match(clock(at, spot('Colorado', 39.6, -106)), /^8:32\sAM( MST)?$/);
+  assert.match(clock(at, spot('Minnesota', 45, -93)), /^9:32\sAM( CST)?$/);
+  assert.match(clock(at, spot('Delaware', 39, -75.5)), /^10:32\sAM( EST)?$/);
+  // States with two time zones, and the strip where it isn't known: this phone's time, by name.
+  assert.equal(zoneOf(spot('Nebraska', 41.9, -103.7)), 'America/Denver');
+  assert.equal(zoneOf(spot('Nebraska', 41.2, -96.1)), 'America/Chicago');
+  assert.equal(zoneOf(spot('Texas', 31.8, -106.4)), 'America/Denver');
+  assert.equal(zoneOf(spot('South Dakota', 44.1, -103.2)), 'America/Denver');
+  assert.equal(zoneOf(spot('Indiana', 39.8, -86.1)), 'America/New_York');
+  assert.equal(zoneOf(spot('North Dakota', 46.3, -102.6)), null);
+  assert.match(clock(at, spot('North Dakota', 46.3, -102.6)), /^\d+:32\s[AP]M \S+/);
 });

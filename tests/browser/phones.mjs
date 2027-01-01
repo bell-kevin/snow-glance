@@ -92,6 +92,36 @@ const untidy = () => {
   return [...new Set(found)];
 };
 
+/** Runs in the page: is the ring around the chosen camera all there, where the map says the camera is? */
+const ringGone = async ({ shot, lat, lng, dpr }) => {
+  const view = JSON.parse(localStorage.getItem('snow-glance-view'));
+  const y = (d) => Math.log(Math.tan(Math.PI / 4 + (d * Math.PI) / 360)) / (2 * Math.PI);
+  const size = 512 * 2 ** view.zoom;
+  const [card, bar] = ['.card', '.bar'].map((s) => document.querySelector(s).getBoundingClientRect());
+  const beside = innerWidth > innerHeight;
+  const middle = beside ? [(card.right + innerWidth) / 2, innerHeight / 2] : [innerWidth / 2, (bar.height + card.top) / 2];
+  const [cx, cy] = [middle[0] + ((lng - view.lng) / 360) * size, middle[1] - (y(lat) - y(view.lat)) * size];
+  const image = new Image();
+  image.src = `data:image/png;base64,${shot}`;
+  await image.decode();
+  const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height });
+  const c = canvas.getContext('2d');
+  c.drawImage(image, 0, 0);
+  const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+  let best = 0;
+  // The view is kept with four decimals, so the spot may be a few pixels off.
+  for (let dx = -4; dx <= 4; dx += 1) for (let dy = -4; dy <= 4; dy += 1) for (let radius = 21; radius < 33; radius += 1) {
+    let on = 0;
+    for (let i = 0; i < 24; i++) {
+      const [px, py] = [Math.cos((i * Math.PI) / 12), Math.sin((i * Math.PI) / 12)].map((v, k) => Math.round(([cx + dx, cy + dy][k] + v * radius) * dpr));
+      const [red, green, blue] = c.getImageData(px, py, 1, 1).data;
+      on += dark ? Math.min(red, green, blue) > 225 : Math.max(red, green, blue) < 70;
+    }
+    best = Math.max(best, on);
+  }
+  return best < 23 ? `only ${best} of 24 parts of the ring show, near ${Math.round(cx)},${Math.round(cy)}; the card starts at ${Math.round(beside ? card.right : card.top)}` : '';
+};
+
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const DUCK = 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/140.0.0.0 Mobile DuckDuckGo/5 Safari/537.36';
 
@@ -134,8 +164,13 @@ async function phone({ width, height, scale = 1, scheme = 'light', duck = false 
     await page.locator('.row').first().click();
     await page.waitForTimeout(2500);
     await see('4-camera');
+    const ring = async (what, lat, lng) => {
+      const gone = await page.evaluate(ringGone, { shot: (await page.screenshot()).toString('base64'), lat, lng, dpr: 1.5 });
+      if (gone) problems.push(`${who} ${what}: ${gone}`);
+    };
+    await ring('picked from the list', 41.5, -99.7);
     // A picture fills the screen, and both its button and the phone's own Back lead to the same camera on the same map.
-    const spot = () => page.evaluate(() => [localStorage.getItem('snow-glance-view'), document.querySelector('.card h1, .card h2')?.parentElement?.textContent.replace(/\s+/g, ' ').trim()].join(' | '));
+    const spot = () => page.evaluate(() => [localStorage.getItem('snow-glance-view'), document.querySelector('.card .place')?.textContent.trim()].join(' | '));
     const back = page.getByRole('button', { name: 'Back to the map' });
     const same = async (what, was) => {
       await page.waitForTimeout(700);
@@ -148,6 +183,7 @@ async function phone({ width, height, scale = 1, scheme = 'light', duck = false 
     await see('4-picture');
     await page.goBack();
     await same('the phone’s Back', was);
+    await ring('back from the picture', 41.5, -99.7);
     await page.locator('.picture').click();
     await page.keyboard.press('Escape');
     await same('Escape', was);
@@ -165,6 +201,34 @@ async function phone({ width, height, scale = 1, scheme = 'light', duck = false 
       await same(`Back from ${place}`, was);
     }
     await see('4-page-of-its-own');
+    await ring('back from a page of its own', 41.47, -99.68);
+    // A mark that's tapped on the map, right above the card, where the card will grow over it.
+    await page.getByRole('button', { name: 'Close' }).click();
+    await page.evaluate(() => localStorage.setItem('snow-glance-view', JSON.stringify({ lat: 41.53, lng: -99.62, zoom: 10.5 })));
+    await page.reload();
+    await page.getByText(/cameras? here/).waitFor({ timeout: 20000 });
+    await page.waitForTimeout(2500);
+    const at = await page.evaluate(() => {
+      const view = JSON.parse(localStorage.getItem('snow-glance-view'));
+      const y = (d) => Math.log(Math.tan(Math.PI / 4 + (d * Math.PI) / 360)) / (2 * Math.PI);
+      const size = 512 * 2 ** view.zoom;
+      const [card, bar] = ['.card', '.bar'].map((s) => document.querySelector(s).getBoundingClientRect());
+      const [mx, my] = innerWidth > innerHeight ? [(card.right + innerWidth) / 2, innerHeight / 2] : [innerWidth / 2, (bar.height + card.top) / 2];
+      return [mx, my - (y(41.52) - y(view.lat)) * size];
+    });
+    await page.mouse.click(...at);
+    await page.waitForTimeout(1500);
+    if (!(await page.locator('.place', { hasText: 'Route 12 at Mile 88' }).isVisible())) problems.push(`${who}: tapping a mark at ${at.map(Math.round)} doesn't open its camera`);
+    else await ring('tapped on the map', 41.52, -99.62);
+    await see('4-tapped');
+    // A camera in the middle of a town, whose name is still there to read (for the eye, in the pictures).
+    await page.getByRole('button', { name: 'Close' }).click();
+    await page.getByRole('button', { name: 'Show where I am' }).click();
+    await page.waitForTimeout(2000);
+    await page.getByRole('button', { name: 'List', exact: true }).click();
+    await page.locator('.row', { hasText: 'Main St at 3rd Ave' }).click();
+    await page.waitForTimeout(2500);
+    await see('4-town');
     await page.getByRole('button', { name: 'Close' }).click();
     if (!(await page.getByRole('button', { name: 'Hide list' }).isVisible())) await page.getByRole('button', { name: 'List', exact: true }).click();
     await page.getByRole('button', { name: 'Hide list' }).click();
