@@ -121,7 +121,7 @@ async function phone({ width, height, scale = 1, scheme = 'light', duck = false 
     await page.keyboard.press('Enter');
     await page.getByRole('button', { name: 'How this works' }).click();
     await see('7-about');
-    await page.getByText('Dark', { exact: true }).click();
+    await page.getByRole('radio', { name: 'Dark' }).check();
     await page.waitForTimeout(300);
     if ((await page.evaluate(() => document.documentElement.dataset.theme)) !== 'dark') problems.push(`${who}: dark mode didn't come on`);
     await see('8-about-dark');

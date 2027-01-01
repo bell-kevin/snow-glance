@@ -38,6 +38,7 @@ const isDark = () => (theme === 'auto' ? night.matches : theme === 'dark');
 function dressPage() {
   if (theme === 'auto') delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = theme;
+  document.documentElement.toggleAttribute('data-dark', isDark());
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark() ? '#10151d' : '#eef3f8');
   map?.theme(isDark());
 }
@@ -82,7 +83,7 @@ function drawSummary() {
     </div>
     ${listed ? `<ul class="list">${list.map(({ c }) => row(c, me)).join('') || '<li class="note">Nothing here. Move the map or turn on more of the buttons above.</li>'}</ul>` : ''}
     <div class="foot">
-      <p class="note">Updated ${ago(roads.made, now())}. A computer’s guess from pictures, so look for yourself before you drive.</p>
+      <p class="note">${listed ? `Updated ${ago(roads.made, now())}.` : `Updated ${ago(roads.made, now())}. A computer’s guess, so look before you drive.`}</p>
       ${here.length ? `<button type="button" class="quiet" data-do="list" aria-expanded="${listed}">${listed ? 'Hide list' : 'List'}</button>` : ''}
     </div>`;
 }
@@ -91,9 +92,10 @@ function drawCamera(c: Camera) {
   const taken = new Date(c.at * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   const old = isOld(c.at, now());
   const roadsLink = c.owner.roads ? `<a class="big" href="${safe(c.owner.roads)}" target="_blank" rel="noopener">${safe(c.owner.state)} road report</a>` : '';
-  const picture = c.owner.show !== 'no' && c.link
-    ? `<a class="big big-plain" href="${safe(c.link)}" target="_blank" rel="noopener">See the picture</a>`
-    : `<a class="big big-plain" href="${safe(c.owner.link)}" target="_blank" rel="noopener">See the camera</a>`;
+  // A picture that's shown right here is its own link.
+  const picture = c.owner.show === 'picture' && c.link ? ''
+    : c.owner.show === 'link' && c.link ? `<a class="big big-plain" href="${safe(c.link)}" target="_blank" rel="noopener">See the picture</a>`
+    : `<a class="big big-plain" href="${safe(c.owner.link)}" target="_blank" rel="noopener">Open their camera map</a>`;
   card.classList.remove('card-open');
   card.innerHTML = `
     <div class="camera-top">

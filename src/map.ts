@@ -22,7 +22,7 @@ export const COLORS: Record<Look, string> = { snowy: '#4b3ff0', wet: '#0e9fb5', 
 const SHAPES: Record<Look, string> = {
   snowy: 'M12 3.5v17M4.6 7.75l14.8 8.5M19.4 7.75l-14.8 8.5M12 6.9 9.9 4.9M12 6.9l2.1-2M12 17.1l-2.1 2M12 17.1l2.1 2M7.6 9.4l-2.8-.8M7.6 9.4l-.7-2.8M16.4 14.6l2.8.8M16.4 14.6l.7 2.8M7.6 14.6l-2.8.8M7.6 14.6l-.7 2.8M16.4 9.4l2.8-.8M16.4 9.4l.7-2.8',
   wet: 'M12 4.5c3.4 4 5.2 6.800 5.200 9.200a5.200 5.200 0 0 1-10.400 0C6.800 11.300 8.600 8.500 12 4.500z',
-  dry: 'M12 8.600a3.400 3.400 0 1 0 0 6.800 3.400 3.400 0 0 0 0-6.800z',
+  dry: 'M12 7.600a4.400 4.400 0 1 0 0 8.800 4.400 4.400 0 0 0 0-8.800z',
   unsure: 'M9 9.200c.3-1.700 1.500-2.600 3.100-2.600 1.700 0 3 1 3 2.600 0 2.200-3.100 2.300-3.100 4.400M12 17v.1',
 };
 export const shape = (look: Look, size = 22) =>
@@ -80,7 +80,7 @@ export function makeMap(holder: HTMLElement, start: (Spot & { zoom: number }) | 
       ...(start ? { center: [start.lng, start.lat] as [number, number], zoom: start.zoom } : { bounds: COUNTRY, fitBoundsOptions: { padding: 12 } }),
       minZoom: 2,
       maxZoom: 16,
-      attributionControl: { compact: true, customAttribution: '<a href="https://openfreemap.org">OpenFreeMap</a>' },
+      attributionControl: { compact: true },
       locale: { 'AttributionControl.ToggleAttribution': 'Map credits' },
       dragRotate: false,
       pitchWithRotate: false,
@@ -133,7 +133,7 @@ export function makeMap(holder: HTMLElement, start: (Spot & { zoom: number }) | 
       id: 'marks', type: 'symbol', source: 'cameras', minzoom: 7.5,
       layout: {
         'icon-image': ['concat', 'mark-', ['get', 'look']],
-        'icon-size': ['interpolate', ['linear'], ['zoom'], 7.5, 0.62 * big, 11, 1.05 * big, 15, 1.3 * big],
+        'icon-size': ['interpolate', ['linear'], ['zoom'], 7.5, 0.72 * big, 9.5, 1.05 * big, 12, 1.3 * big],
         'icon-allow-overlap': true, 'icon-ignore-placement': true,
         'symbol-sort-key': ['get', 'rank'],
       },
@@ -141,7 +141,7 @@ export function makeMap(holder: HTMLElement, start: (Spot & { zoom: number }) | 
     });
     map.addLayer({
       id: 'selected', type: 'circle', source: 'selected',
-      paint: { 'circle-radius': 19 * big, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-width': 4, 'circle-stroke-color': isDark ? '#ffffff' : '#141a24' },
+      paint: { 'circle-radius': 21 * big, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-width': 4, 'circle-stroke-color': isDark ? '#ffffff' : '#141a24' },
     });
   };
   map.on('style.load', () => {
