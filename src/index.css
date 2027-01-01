@@ -146,12 +146,18 @@ h1 { font-size: 1.25rem; line-height: 1.2; font-weight: 750; letter-spacing: -0.
 
 /* The picture, over the whole screen */
 .photo { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0.6rem 0.6rem calc(0.9rem + var(--low)); border: 0; background: var(--paper); color: var(--ink); overflow-y: auto; }
-.photo[open] { display: grid; grid-template-rows: auto minmax(8rem, 1fr) auto; gap: 0.7rem; }
-.photo-back { justify-self: start; gap: 0.5rem; padding-right: 1.3rem; }
-.photo-box { position: relative; display: grid; place-items: center; border-radius: 0.9rem; overflow: hidden; background: var(--press); }
-.photo-box p { padding: 1rem; color: var(--soft); text-align: center; }
-.photo-box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-.photo-text { display: grid; gap: 0.3rem; padding: 0 0.3rem; }
+.photo[open] { display: flex; flex-direction: column; gap: 0.7rem; }
+.photo-back { flex: none; align-self: start; gap: 0.5rem; padding-right: 1.3rem; }
+/* As wide as the screen and as high as the picture's own shape makes it (src/main.ts). A tall one gets narrower
+   instead, so that the words under it stay in sight. */
+.photo-box { --shape: 1.5; position: relative; flex: 0 1 auto; min-height: min(12rem, (100vw - 1.2rem) / var(--shape)); aspect-ratio: var(--shape); display: flex; justify-content: center; }
+.photo-box p { position: absolute; inset: 0; display: grid; place-content: center; padding: 1rem; color: var(--soft); text-align: center; }
+.photo-box img { height: 100%; max-width: 100%; aspect-ratio: var(--shape); border-radius: 0.9rem; }
+.photo-none { aspect-ratio: auto; min-height: 0; }
+.photo-none p { position: static; }
+/* The words wait for the picture's shape, so nothing moves once it's there. */
+.photo-text { flex: none; display: grid; gap: 0.3rem; padding: 0 0.3rem; }
+.photo-wait .photo-text { visibility: hidden; }
 .photo-text h2 { font-size: 1.125rem; line-height: 1.25; font-weight: 750; overflow-wrap: anywhere; }
 
 /* How it works */
@@ -175,11 +181,11 @@ h1 { font-size: 1.25rem; line-height: 1.2; font-weight: 750; letter-spacing: -0.
   .bar { right: auto; width: var(--side); }
   .card { inset: max(4.3rem, var(--bar) + 0.3rem) auto auto 0.6rem; margin: 0; width: calc(var(--side) - 1.2rem); max-width: none; }
   .card, .card-open { max-height: calc(100% - max(4.3rem, var(--bar) + 0.3rem) - 0.6rem - var(--low)); }
-  /* The picture has the whole height, and the words stand beside it. */
-  .photo[open] { grid-template: auto 1fr / 1fr min(20rem, 38vw); column-gap: 0.9rem; }
-  .photo-box { grid-row: 1 / 3; position: sticky; top: 0; align-self: start; height: calc(100svh - 1.5rem - var(--low)); }
-  .photo-back { grid-area: 1 / 2; }
-  .photo-text { grid-area: 2 / 2; align-content: start; }
+  /* The button and the words stand on the left, like the card on the map, and the picture gets the room beside them. */
+  .photo[open] { --words: min(20rem, 38vw); display: grid; grid-template: auto 1fr / var(--words) 1fr; column-gap: 0.9rem; }
+  .photo-back { justify-self: start; }
+  .photo-box { grid-area: 1 / 2 / 3 / 3; position: sticky; top: 0; align-self: start; min-height: 0; width: min(100%, (100svh - 1.5rem - var(--low)) * var(--shape)); }
+  .photo-text { align-content: start; }
   .maplibregl-ctrl-bottom-right { top: auto; bottom: 0; }
   .sheet { margin: auto; border-radius: 1.5rem; }
 }

@@ -68,7 +68,14 @@ const untidy = () => {
     for (const b of buttons.slice(i + 1)) if (!a.contains(b) && !b.contains(a) && over(r, box(b))) found.push(`${name(a)} and ${name(b)} lie on each other`);
   });
   const shot = top.querySelector('.photo-box');
-  if (shot && (box(shot).top < 0 || box(shot).bottom > innerHeight || box(shot).height < 120)) found.push(`the picture doesn't fit the screen: ${JSON.stringify(box(shot))}`);
+  if (shot) {
+    const [img, text, back] = ['.photo-box img', '.photo-text', '.photo-back'].map((s) => top.querySelector(s));
+    const [r, w, side] = [box(img), box(text), innerWidth > innerHeight];
+    if (r.top < 0 || r.bottom > innerHeight || r.right > innerWidth || Math.max(r.width, r.height) < 120) found.push(`the picture doesn't fit the screen: ${JSON.stringify(r)}`);
+    if (Math.abs(r.width / r.height / (img.naturalWidth / img.naturalHeight) - 1) > 0.03) found.push(`the picture is pulled out of shape: ${Math.round(r.width)} by ${Math.round(r.height)}`);
+    const gaps = side ? [r.left - w.right] : [r.top - box(back).bottom, w.top - r.bottom];
+    if (gaps.some((g) => g < 4 || g > 24)) found.push(`empty room around the picture: ${gaps.map(Math.round)}`);
+  }
   for (const el of top.querySelectorAll('h1, h2, p, b, .chip, .big, .quiet, .themes span')) {
     if (!shown(el)) continue;
     if (el.scrollWidth > el.clientWidth + 2 && el.clientWidth > 0) found.push(`the words in "${name(el)}" are cut off`);
@@ -185,6 +192,53 @@ const all = [
   { width: 915, height: 380 }, { width: 800, height: 330, scale: 1.5, scheme: 'dark' }, { width: 1280, height: 800 },
 ];
 for (let i = 0; i < all.length; i += 2) await Promise.all(all.slice(i, i + 2).map(phone));
+
+// Pictures come in every shape and take their time. Each fits, with no empty bands, and nothing moves once it's there.
+for (const [w, h] of [[1920, 1080], [320, 260], [300, 552], [328, 334], [900, 260]]) {
+  await Promise.all([{ width: 412, height: 767, scale: 1.5 }, { width: 915, height: 340, scale: 1.5 }, { width: 360, height: 620, scale: 2 }, { width: 412, height: 860 }].map(async ({ width, height, scale = 1 }) => {
+    const who = `${w}x${h} on ${width}x${height}-${scale}`;
+    const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1.5, hasTouch: true, isMobile: true, reducedMotion: 'reduce', serviceWorkers: 'block', userAgent: DUCK, locale: 'en-US' });
+    const page = await context.newPage();
+    await page.route('**/*.css', async (route) => {
+      const got = await route.fetch();
+      await route.fulfill({ response: got, body: grow(await got.text(), scale) });
+    });
+    await page.route('**/icon-512.png', async (route) => {
+      await new Promise((r) => setTimeout(r, 900));
+      await route.fulfill({ contentType: 'image/svg+xml', body: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="#47a"/><circle cx="50%" cy="50%" r="40" fill="#fff"/></svg>` });
+    });
+    try {
+      await page.addInitScript(() => localStorage.setItem('snow-glance-view', JSON.stringify({ lat: 41.5, lng: -99.65, zoom: 11 })));
+      await page.goto(SITE);
+      await page.getByRole('button', { name: 'List', exact: true }).click({ timeout: 20000 });
+      await page.locator('.row', { hasText: 'Route 12 at Mile 88' }).click();
+      await page.evaluate(() => {
+        window.seen = new Set();
+        window.button = new Set();
+        const look = () => {
+          const back = document.querySelector('.photo-back')?.getBoundingClientRect();
+          if (back) window.button.add(`${Math.round(back.left)},${Math.round(back.width)}`);
+          const text = document.querySelector('.photo-text');
+          if (text && getComputedStyle(text).visibility === 'visible') window.seen.add([text, document.querySelector('.photo-box img')].map((el) => Object.values(el?.getBoundingClientRect().toJSON() ?? {}).map(Math.round).join(',')).join(' and '));
+          requestAnimationFrame(look);
+        };
+        look();
+      });
+      await page.getByText('See the picture').click();
+      await page.waitForTimeout(400);
+      if (!(await page.getByText('Getting their newest picture').isVisible())) problems.push(`${who}: nothing says that the picture is on its way`);
+      await page.waitForTimeout(1600);
+      await page.screenshot({ path: join(out, `shape-${who.replaceAll(' ', '-')}.png`) });
+      for (const p of await page.evaluate(untidy)) problems.push(`${who}: ${p}`);
+      const seen = await page.evaluate(() => [...window.seen]);
+      if ((await page.evaluate(() => window.button.size)) !== 1) problems.push(`${who}: the Back button moves`);
+      if (seen.length !== 1) problems.push(`${who}: the picture or its words move: ${seen.join(' then ')}`);
+    } catch (e) {
+      problems.push(`${who}: ${e.message.split('\n')[0]}`);
+    }
+    await context.close();
+  }));
+}
 
 // Nothing to show: it says so, and there's a way on.
 broken = true;

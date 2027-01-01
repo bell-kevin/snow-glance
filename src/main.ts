@@ -186,9 +186,22 @@ function drawPhoto() {
     <div class="photo-text"><h2 id="photo-title">${safe(c.place)}</h2>
       <p>${headline(c)}. ${guessed(c)} This one may be newer.</p>
       <p class="note">${credit(c)}</p></div>`;
-  const [say, img] = [photo.querySelector('.photo-box p') as HTMLElement, photo.querySelector('img') as HTMLImageElement];
-  img.addEventListener('load', () => say.remove());
+  const [box, say, img] = ['.photo-box', '.photo-box p', 'img'].map((s) => photo.querySelector(s)) as [HTMLElement, HTMLElement, HTMLImageElement];
+  // The box takes the picture's own shape, which is known as soon as its first bytes are in.
+  photo.classList.add('photo-wait');
+  const since = Date.now();
+  const look = () => {
+    if (img.naturalWidth) {
+      box.style.setProperty('--shape', String(img.naturalWidth / img.naturalHeight));
+      say.remove();
+    } else if (img.isConnected) setTimeout(look, 50);
+    if (img.naturalWidth || Date.now() - since > 4000) photo.classList.remove('photo-wait');
+  };
+  look();
+  img.addEventListener('load', look);
   img.addEventListener('error', () => {
+    photo.classList.remove('photo-wait');
+    box.classList.add('photo-none');
     img.remove();
     say.innerHTML = `Their picture won’t load here. <a href="${safe(c.link)}" rel="noopener">Try it on its own page</a>`;
   });
