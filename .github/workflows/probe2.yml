@@ -6,25 +6,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
+      - uses: actions/checkout@v7
       - run: |
-          g(){ curl -sS -L --max-time 30 -A "road-surface-reader/1.0" "$@"; }
-          echo "== NY"; curl -sSL -o ny.zip "https://zenodo.org/api/records/15257486/files/NYSDOT_quantitative_content_analysis.zip/content"; unzip -Z1 ny.zip | grep -v MACOSX | sed 's|/[^/]*$||' | sort | uniq -c; unzip -Z1 ny.zip | grep -v MACOSX | grep -i 'jpg\|png\|xls\|csv' | sed -n '1,6p;200,204p'; unzip -Z1 ny.zip | grep -i 'xls\|csv\|txt'
-          pip install -q openpyxl; mkdir ny; unzip -q ny.zip -d ny; python3 -c "
-          import openpyxl,glob
-          for f in glob.glob('ny/**/*.xlsx',recursive=True):
-              if '__MACOSX' in f: continue
-              w=openpyxl.load_workbook(f,read_only=True,data_only=True)
-              for s in w: 
-                  print('##',f.split('/')[-1],s.title,s.max_row,s.max_column)
-                  for r in list(s.iter_rows(values_only=True))[:7]: print(str(r)[:400])"
-          echo "== MT names"; curl -sSL -A "road-surface-reader/1.0" https://app.mdt.mt.gov/atms/public/cameras > mt.html; curl -sSL https://mesonet.agron.iastate.edu/geojson/network/MT_RWIS.geojson > mt.json
-          python3 -c "
-          import re,json
-          h=open('mt.html').read()
-          c=re.findall(r'<div>([^<]+)</div>\s*<div class=.small.>([^<]*)</div>',h); pics=sorted(set(re.findall(r'src=.(https://mdt[^\x22]+?-(\d{6})-(\d\d)-[\d-]+\.jpg).\s+alt=.([^\x22]*?) - ',h)))
-          print(len(c),len(pics)); ids=dict((re.sub(r'.*/','',p[0]).rsplit('-'+p[1],1)[0].replace('-',' ').lower(),p[1]) for p in pics)
-          g={f['properties']['sname']:f['geometry']['coordinates'] for f in json.load(open('mt.json'))['features']}
-          for n,w in c: 
-              m=[k for k in g if k.lower().startswith(n.lower()[:7])]
-              print(n,'|',w,'|',ids.get(n.lower().replace('.','')),'|',[(k,g[k]) for k in m])
-          import collections; print(collections.Counter(p[3].split(' Elev')[0] for p in pics).most_common(40))"
+          xargs -P 8 -I{} sh -c 'curl -sSL --max-time 25 -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36" -o /tmp/$$.h -w "%{http_code} {} -> %{url_effective} %{size_download} " "{}" 2>&1; grep -io "<title[^>]*>[^<]*" /tmp/$$.h | head -1; echo' < links.txt | grep -v "^$" | sort
