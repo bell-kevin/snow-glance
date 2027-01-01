@@ -99,7 +99,8 @@ function drawCamera(c: Camera) {
   const old = isOld(c.at, now());
   const roadsLink = c.owner.roads ? `<a class="big" href="${safe(c.owner.roads)}" target="_blank" rel="noopener">${safe(c.owner.state)} road report</a>` : '';
   // A picture that's shown right here is its own link.
-  const picture = c.owner.show === 'picture' && c.link ? ''
+  const shown = c.owner.show === 'picture' && c.link;
+  const picture = shown ? ''
     : c.owner.show === 'link' && c.link ? `<a class="big big-plain" href="${safe(c.link)}" target="_blank" rel="noopener">See the picture</a>`
     : `<a class="big big-plain" href="${safe(c.owner.link)}" target="_blank" rel="noopener">Open their camera map</a>`;
   card.classList.remove('card-open');
@@ -109,14 +110,14 @@ function drawCamera(c: Camera) {
       <div><h1>${headline(c)}</h1><p>${safe(c.place)}</p></div>
       <button type="button" class="round" data-do="close" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
     </div>
-    ${c.owner.show === 'picture' && c.link ? `<a class="picture" href="${safe(c.link)}" target="_blank" rel="noopener"><img src="${safe(c.link)}" alt="The newest picture from this camera" referrerpolicy="no-referrer" /></a>` : ''}
-    <p class="${old ? 'warn' : ''}">Picture from ${taken}, ${ago(c.at, now())}.${old ? ' The road may have changed since.' : ''} ${caution(c)}</p>
+    ${shown ? `<a class="picture" href="${safe(c.link)}" target="_blank" rel="noopener"><img src="${safe(c.link)}" alt="The newest picture from this camera" referrerpolicy="no-referrer" /></a>` : ''}
+    <p class="${old ? 'warn' : ''}">${shown ? '<span class="newest">That’s their newest picture. </span>' : ''}The guess is from a picture at ${taken}, ${ago(c.at, now())}.${old ? ' The road may have changed since.' : ''} ${caution(c)}</p>
     <div class="two">${picture}${roadsLink}</div>
     <p class="note">${safe(c.owner.credit ?? `Camera: ${c.owner.name}`)}. A computer’s guess from one picture. It can be wrong.</p>`;
   card.scrollTop = 0;
   const img = card.querySelector('img');
   // A picture that won't load leaves no hole, and one that did changes how much of the map is free.
-  img?.addEventListener('error', () => { img.parentElement?.remove(); map?.room(); });
+  img?.addEventListener('error', () => { img.parentElement?.remove(); card.querySelector('.newest')?.remove(); map?.room(); });
   img?.addEventListener('load', () => map?.room());
 }
 

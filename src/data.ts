@@ -1,4 +1,4 @@
-/** What the cameras say, as the workflow in cameras/ publishes it twice an hour or so. */
+/** What the cameras say, as the workflow publishes it about once an hour. */
 
 export type Look = 'snowy' | 'wet' | 'dry' | 'unsure';
 

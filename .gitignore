@@ -4,5 +4,8 @@ __pycache__/
 *.pyc
 .venv/
 /out/
-dist-test/
-test-results/
+/eyes/
+/roads/
+/test-results/
+/dist-test/
+node_modules
