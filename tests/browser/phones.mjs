@@ -71,6 +71,15 @@ const untidy = () => {
     if (!shown(el)) continue;
     if (el.scrollWidth > el.clientWidth + 2 && el.clientWidth > 0) found.push(`the words in "${name(el)}" are cut off`);
   }
+  // Words that reach into a button's round ends look spilled before they really are.
+  for (const el of top.querySelectorAll('.chip, .big, .quiet, .themes span')) {
+    if (!shown(el)) continue;
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const [r, words, pad] = [box(el), range.getBoundingClientRect(), parseFloat(getComputedStyle(el).paddingLeft)];
+    if (words.left < r.left + pad - 1 || words.right > r.right - pad + 1) found.push(`the words in "${name(el)}" are too wide for their button`);
+    if (words.top < r.top || words.bottom > r.bottom) found.push(`the words in "${name(el)}" are too tall for their button`);
+  }
   return [...new Set(found)];
 };
 
@@ -138,7 +147,7 @@ async function phone({ width, height, scale = 1, scheme = 'light', duck = false 
 }
 
 const all = [
-  { width: 412, height: 915 }, { width: 412, height: 780, scale: 1.5, scheme: 'dark' }, { width: 360, height: 620, scale: 1.3 }, { width: 412, height: 800, scale: 1.5, duck: true },
+  { width: 412, height: 915 }, { width: 412, height: 780, scale: 1.5, scheme: 'dark' }, { width: 360, height: 620, scale: 1.3 }, { width: 412, height: 767, scale: 1.5, scheme: 'dark', duck: true }, { width: 360, height: 640, scale: 1.5 }, { width: 412, height: 800, scale: 2 },
   { width: 915, height: 380 }, { width: 800, height: 330, scale: 1.5, scheme: 'dark' }, { width: 1280, height: 800 },
 ];
 for (let i = 0; i < all.length; i += 2) await Promise.all(all.slice(i, i + 2).map(phone));
