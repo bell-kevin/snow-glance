@@ -96,9 +96,9 @@ svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-line
 h1 { font-size: 1.25rem; line-height: 1.2; font-weight: 750; letter-spacing: -0.01em; text-wrap: balance; }
 .note { font-size: 0.8125rem; line-height: 1.4; color: var(--soft); }
 .card > * { flex-shrink: 0; }
-/* Two and two, so nothing jumps when a number gets longer. */
-.chips { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
-.chip { min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem; min-height: 2.6rem; padding: 0.25rem 0.6rem; border-radius: 1.3rem; background: var(--press); font-size: 0.9375rem; font-weight: 600; white-space: nowrap; }
+/* Two and two. The side with the longer words gets more room, and where that isn't enough, a number goes under its word. */
+.chips { display: grid; grid-template-columns: auto auto; gap: 0.4rem; }
+.chip { min-width: 0; display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 0.3rem; min-height: 2.6rem; padding: 0.3rem 0.6rem; line-height: 1.2; border-radius: 1.3rem; background: var(--press); font-size: 0.9375rem; font-weight: 600; white-space: nowrap; }
 .chip b { font-weight: 750; font-variant-numeric: tabular-nums; }
 .chip[aria-pressed='false'] { background: none; box-shadow: inset 0 0 0 1.5px var(--line); color: var(--soft); }
 .chip[aria-pressed='false'] span { text-decoration: line-through; }
