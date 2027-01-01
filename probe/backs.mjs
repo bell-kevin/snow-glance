@@ -26,6 +26,7 @@ async function go(name, place, { width, height, scheme = 'dark' }) {
       await p.waitForTimeout(4000);
       const inside = p.url().startsWith(SITE); const img = inside ? await p.evaluate(() => { const i = document.querySelector('.photo img'); return i ? `${i.naturalWidth}x${i.naturalHeight}` : document.querySelector('.photo-box p')?.textContent; }) : 'its own page ' + new URL(p.url()).host;
       if (how === 'phone') await shot('picture').catch(() => {});
+      if (how === 'phone' && inside) out.push('fit ' + await p.evaluate(() => { const b = (s) => document.querySelector(s).getBoundingClientRect(), [r, w, k] = [b('.photo-box img'), b('.photo-text'), b('.photo-back')]; return innerWidth > innerHeight ? `beside ${Math.round(r.left - w.right)} ${Math.round(r.width)}x${Math.round(r.height)} ends ${Math.round(r.bottom)} of ${innerHeight}` : `above ${Math.round(r.top - k.bottom)} below ${Math.round(w.top - r.bottom)} ${Math.round(r.width)}x${Math.round(r.height)}`; }));
       if (how === 'button' && inside) await p.getByRole('button', { name: 'Back to the map' }).click(); else await p.goBack();
       await p.locator('.camera-top').waitFor(); await p.waitForTimeout(1500);
       const is = await spot(); out.push(`${how}: ${img}, ${is === was && p.url().startsWith(SITE) && !(await p.locator('.photo[open]').count()) ? 'BACK OK' : `WRONG ${was} => ${is}`}`);
@@ -35,7 +36,7 @@ async function go(name, place, { width, height, scheme = 'dark' }) {
   console.log('LIVE', name, out.join(' ## '), said.length ? `ERRORS ${said.join(' | ')}` : ''); await c.close();
 }
 const up = { width: 412, height: 767 }, side = { width: 915, height: 340 };
-await Promise.all([go('colorado', 'colorado', up), go('washington', 'washington', side), go('newmexico', 'newmexico', up)]);
-await Promise.all([go('minnesota', 'minnesota', up), go('oregon', 'oregon', side), go('nebraska', 'nebraska', { ...up, scheme: 'light' })]);
-await Promise.all([go('alabama', 'alabama', up), go('indiana', 'indiana', side)]);
+await Promise.all([go('colorado', 'colorado', up), go('washington', 'washington', up), go('oregon', 'oregon', up)]);
+await Promise.all([go('nebraska', 'nebraska', { ...up, scheme: 'light' }), go('alabama', 'alabama', side), go('washington-side', 'washington', side)]);
+await Promise.all([go('minnesota', 'minnesota', up), go('indiana', 'indiana', up), go('oregon-side', 'oregon', { ...side, scheme: 'light' })]);
 await browser.close();
