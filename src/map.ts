@@ -4,8 +4,7 @@ import type { GeoJSONSource, StyleSpecification } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { Camera, Look } from './data.ts';
-import { lettersScale } from './lib/letters.ts';
-import { dress } from './mapLook.ts';
+import { CLEAR, dress, RING, ringRoom, ringSize } from './mapLook.ts';
 import type { Spot } from './search.ts';
 import { isOld } from './words.ts';
 
@@ -16,9 +15,6 @@ const STYLES = { light: 'https://tiles.openfreemap.org/styles/positron', dark: '
 const COUNTRY: [number, number, number, number] = [-124.8, 24.5, -66.9, 49.4];
 const TAP = 16;
 const CREDITS_MS = 6000;
-/** The ring around the chosen camera, and the air around the ring, in pixels. The room for both is --ring in index.css. */
-const RING = 23;
-const CLEAR = 8;
 
 export const COLORS: Record<Look, string> = { snowy: '#4b3ff0', wet: '#0e9fb5', dry: '#d98a1f', unsure: '#8b94a3' };
 /** Each look has a shape of its own too, for people who can't tell these colors apart. */
@@ -114,7 +110,7 @@ export function makeMap(holder: HTMLElement, start: (Spot & { zoom: number }) | 
 
   let drawn = false;
   const addLayers = () => {
-    const big = Math.min(1.35, lettersScale());
+    const big = ringSize();
     const edge = isDark ? '#10151d' : '#ffffff';
     for (const look of Object.keys(COLORS) as Look[]) map.addImage(`mark-${look}`, mark(look, edge), { pixelRatio: 3 });
     map.addSource('cameras', { type: 'geojson', data: points() });
@@ -144,9 +140,8 @@ export function makeMap(holder: HTMLElement, start: (Spot & { zoom: number }) | 
       paint: { 'icon-opacity': faded },
     });
     // Nothing to see, but it takes the ring's room, so a town's name there moves aside (src/mapLook.ts).
-    const wide = 2 * ((RING + 2) * big + 2);
     map.addImage('room', { width: 64, height: 64, data: new Uint8Array(64 * 64 * 4) });
-    map.addLayer({ id: 'room', type: 'symbol', source: 'selected', layout: { 'icon-image': 'room', 'icon-size': wide / 64, 'icon-allow-overlap': true } });
+    map.addLayer({ id: 'room', type: 'symbol', source: 'selected', layout: { 'icon-image': 'room', 'icon-size': ringRoom() / 64, 'icon-allow-overlap': true } });
     map.addLayer({
       id: 'selected', type: 'circle', source: 'selected',
       paint: { 'circle-radius': (RING - 2) * big, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-width': 4, 'circle-stroke-color': isDark ? '#ffffff' : '#141a24' },
@@ -226,7 +221,7 @@ export function makeMap(holder: HTMLElement, start: (Spot & { zoom: number }) | 
       const closer = 2 ** (zoom - map.getZoom());
       const [mark, middle] = [map.project([c.lng, c.lat]), map.project(center)];
       const off = (from: number, till: number, away: number) => {
-        const half = Math.max(0, (till - from) / 2 - RING * Math.min(1.35, lettersScale()) - CLEAR);
+        const half = Math.max(0, (till - from) / 2 - RING * ringSize() - CLEAR);
         return Math.min(half, Math.max(-half, away)) - away;
       };
       const [dx, dy] = [off(pad.left, box.width - pad.right, (mark.x - middle.x) * closer), off(pad.top, box.height - pad.bottom, (mark.y - middle.y) * closer)];
@@ -256,11 +251,13 @@ export function makeMap(holder: HTMLElement, start: (Spot & { zoom: number }) | 
   map.on('moveend', () => setTimeout(() => stale && fit()));
   new ResizeObserver(fit).observe(holder);
 
-  setTimeout(() => {
+  // Who made the map, for a while, and then behind a button of its own. They'd lie over a chosen camera on a small screen.
+  const foldCredits = () => {
     const credits = holder.querySelector('.maplibregl-ctrl-attrib');
     credits?.classList.remove('maplibregl-compact-show');
     credits?.removeAttribute('open');
-  }, CREDITS_MS);
+  };
+  setTimeout(foldCredits, CREDITS_MS);
 
   let person: maplibre.Marker | null = null;
   return {
@@ -272,6 +269,7 @@ export function makeMap(holder: HTMLElement, start: (Spot & { zoom: number }) | 
     select(id) {
       selected = id;
       follow = id !== null;
+      if (id) foldCredits();
       (map.getSource('selected') as GeoJSONSource | undefined)?.setData(ring());
     },
     go: ({ lat, lng }, zoom) => ease(new maplibre.LngLat(lng, lat), zoom, 700),

@@ -273,7 +273,7 @@ for (const [w, h] of [[1920, 1080], [320, 260], [300, 552], [328, 334], [900, 26
       await route.fulfill({ contentType: 'image/svg+xml', body: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="#47a"/><circle cx="50%" cy="50%" r="40" fill="#fff"/></svg>` });
     });
     try {
-      await page.addInitScript(() => localStorage.setItem('snow-glance-view', JSON.stringify({ lat: 41.5, lng: -99.65, zoom: 11 })));
+      await page.addInitScript(() => localStorage.setItem('snow-glance-view', JSON.stringify({ lat: 41.52, lng: -99.62, zoom: 11 })));
       await page.goto(SITE);
       await page.getByRole('button', { name: 'List', exact: true }).click({ timeout: 20000 });
       await page.locator('.row', { hasText: 'Route 12 at Mile 88' }).click();
