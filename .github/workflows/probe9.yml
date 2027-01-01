@@ -5,11 +5,11 @@ env: { GH_TOKEN: '${{ github.token }}' }
 jobs:
   more:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 22
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with: { python-version: '3.13' }
       - run: pip install -q -r cameras/requirements.txt && git fetch -q --depth 1 origin road-data && mkdir data && git archive FETCH_HEAD | tar -x -C data
-      - run: PYTHONPATH=probe python probe/more.py
-      - run: bash probe/send.sh out set-more-1
+      - run: PYTHONPATH=probe python probe/day.py $(cat probe/area.txt)
+      - run: bash probe/send.sh out set-$(cut -d' ' -f3 probe/area.txt)
