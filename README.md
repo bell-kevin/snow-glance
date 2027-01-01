@@ -8,7 +8,7 @@ A free live map of snowy roads. States put thousands of cameras along their road
 
 | The whole country | Montana, as a list | Colorado, in dark colors |
 | --- | --- | --- |
-| ![The map on a phone: 74 of 11,327 cameras look snowy](docs/pictures/country.webp) | ![The list on a phone, with the snowy roads first](docs/pictures/list.webp) | ![The map on a phone in dark colors](docs/pictures/dark.webp) |
+| ![The map on a phone: 103 of 19,343 cameras look snowy](docs/pictures/country.webp) | ![The list on a phone, with the snowy roads first](docs/pictures/list.webp) | ![The map on a phone in dark colors](docs/pictures/dark.webp) |
 
 ![The map on a phone held sideways](docs/pictures/sideways.webp)
 
@@ -28,12 +28,13 @@ It was tried on pictures from cameras it had never seen: 1,729 pictures from 1,3
 
 | | Clear pictures | Answered | Right, of those | Snowy roads found |
 | --- | --- | --- | --- | --- |
-| By day | 442 | 356 (81%) | 338 (95%) | 119 of 148 |
-| At night | 910 | 765 (84%) | 726 (95%) | 73 of 106 |
-| Together | 1,352 | 1,121 (83%) | 1,064 (95%) | 192 of 254 |
+| By day | 442 | 347 (79%) | 334 (96%) | 119 of 148 |
+| At night | 910 | 742 (82%) | 713 (96%) | 73 of 106 |
+| Together | 1,352 | 1,089 (81%) | 1,047 (96%) | 192 of 254 |
 
-- **When it says snowy,** it's right 94% of the time (192 of 204). The page says "Looks snowy" when it's at least 80% sure and "May be snowy" when it isn't. Across all its answers, "looks" was right 97% of the time and "may be" 78%.
-- **Of the 62 snowy roads it missed,** it couldn't tell for 50, called 8 dry and 4 wet.
+- **When it says snowy,** it's right 94% of the time (192 of 204). The page says "Looks snowy" when it's at least 80% sure and "May be snowy" when it isn't. Across all its answers, "looks" was right 97% of the time and "may be" 85%.
+- **Of the 62 snowy roads it missed,** it couldn't tell for 53, called 8 dry and 1 wet.
+- **On the live map,** in the night of January 1, it was checked on 181 more cameras it had never learned from. Of the clear ones it answered 101 and got 93 right (92%). Seven of the eight misses were dry roads called wet, so it now has to be surer before it says wet.
 - **At night** about a third of the pictures are too dark, foggy or blurry for anyone to tell (147 of 480 picked at random on one cold night). It says "can't tell" for nearly all of those.
 
 **Who decided what was right:** Claude, the AI that wrote this, looked at 2,066 pictures one by one without knowing what the model said, and set 498 aside because it couldn't decide itself. Six researchers sorted the 161 pictures from New York, and those count where at least four agreed. So the hardest pictures aren't in the table, and how sure it has to be was picked with these same pictures. In real life it will do a little worse.

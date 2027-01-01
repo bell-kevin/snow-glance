@@ -17,8 +17,9 @@ import onnxruntime
 HERE = pathlib.Path(__file__).parent
 EYES = json.loads((HERE / "eyes.json").read_text())
 SIZE = 224  # what both models take
-SURE = 0.6  # a smaller share than this is too close to call
-SNOWY = 0.7  # snowy roads are rare, so a false alarm is likelier: it has to be surer before it says so
+# A smaller share than this is too close to call: snowy, wet, dry. Most roads are dry at any moment, so a false alarm
+# is likelier than a miss, and it has to be surer before it says snowy or wet.
+SURE = (0.7, 0.75, 0.6)
 BARE = 0.2  # with a bigger chance of snow than this, it doesn't call a road dry
 PLAIN = 0.8  # the first model alone settles it from here on, if it isn't about snow or water
 
@@ -100,6 +101,6 @@ class Look:
             odds = p[0] / (1 - p[0]) * math.exp(-warm / 2)
             p = [odds / (1 + odds), p[1], p[2], p[3] + p[0] - odds / (1 + odds)]  # what it loses becomes doubt
         best = max(range(3), key=lambda i: p[i])
-        if p[3] >= p[best] or p[best] < (SNOWY if best == 0 else SURE) or (best == 2 and p[0] > BARE):
+        if p[3] >= p[best] or p[best] < SURE[best] or (best == 2 and p[0] > BARE):
             return "?", max(p[3], 1 - p[best])
         return "swd"[best], p[best]

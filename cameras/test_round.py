@@ -103,8 +103,9 @@ class Looks(unittest.TestCase):
 
     def test_too_close_to_call(self):
         self.assertEqual(Look.decide([0.4, 0.3, 0.3, 0.0], FREEZING)[0], "?")
-        self.assertEqual(Look.decide([0.05, 0.65, 0.2, 0.1], FREEZING)[0], "w")
-        self.assertEqual(Look.decide([0.65, 0.05, 0.2, 0.1], FREEZING)[0], "?")  # snow has to be surer
+        self.assertEqual(Look.decide([0.05, 0.05, 0.65, 0.25], FREEZING)[0], "d")
+        self.assertEqual(Look.decide([0.65, 0.05, 0.2, 0.1], FREEZING)[0], "?")  # snow and water have to be surer
+        self.assertEqual(Look.decide([0.05, 0.7, 0.2, 0.05], FREEZING)[0], "?")
         self.assertEqual(Look.decide([0.25, 0.05, 0.65, 0.05], FREEZING)[0], "?")  # and so does dry, where it may be snow
 
     def test_no_snow_where_it_is_warm(self):
