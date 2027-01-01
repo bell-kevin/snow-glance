@@ -188,6 +188,8 @@ export function makeMap(holder: HTMLElement, start: (Spot & { zoom: number }) | 
   // What people look at is the middle of what they can see, not of what lies under the card. And a chosen camera stands
   // clear of the card with its whole ring, until a finger moves the map.
   let pad = { top: 0, bottom: 0, left: 0, right: 0 };
+  // How much of the map shows above the counts. An open list covers more of it, but goes on listing all of that.
+  let high = 0;
   let goal: { center: maplibre.LngLat; zoom: number } | null = null;
   let follow = false;
   let making = false;
@@ -211,6 +213,7 @@ export function makeMap(holder: HTMLElement, start: (Spot & { zoom: number }) | 
       left: beside ? Math.round(card.right - box.left) : 0,
       right: 0,
     };
+    if (!document.querySelector('.card-open, .card-camera')) high = box.height - next.top - next.bottom;
     const changed = (Object.keys(next) as (keyof typeof next)[]).some((k) => Math.abs(pad[k] - next[k]) > 3);
     if (changed) pad = next;
     const { center, zoom } = goal ?? { center: map.getCenter(), zoom: map.getZoom() };
@@ -293,8 +296,10 @@ export function makeMap(holder: HTMLElement, start: (Spot & { zoom: number }) | 
       // The part of the map that nothing covers.
       const box = holder.getBoundingClientRect();
       const p = map.getPadding();
-      const a = map.unproject([p.left ?? 0, p.top ?? 0]);
-      const b = map.unproject([box.width - (p.right ?? 0), box.height - (p.bottom ?? 0)]);
+      const [from, till] = [p.top ?? 0, box.height - (p.bottom ?? 0)];
+      const more = document.querySelector('.card-open') ? Math.max(0, high - (till - from)) / 2 : 0;
+      const a = map.unproject([p.left ?? 0, from - more]);
+      const b = map.unproject([box.width - (p.right ?? 0), till + more]);
       const { lat, lng } = map.getCenter();
       return { lat, lng, zoom: map.getZoom(), west: a.lng, north: a.lat, east: b.lng, south: b.lat };
     },
