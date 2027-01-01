@@ -2,11 +2,13 @@ name: Probe2
 on: { push: { branches: [probe2] } }
 permissions: { contents: read }
 jobs:
-  ages:
+  speed:
     runs-on: ubuntu-latest
     timeout-minutes: 8
+    strategy: { fail-fast: false, matrix: { i: [1, 2, 3] } }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with: { python-version: '3.13' }
-      - run: pip install -q -r cameras/requirements.txt && python probe/ages.py
+      - run: pip install -q -r cameras/requirements.txt && bash probe/models2.sh >/dev/null
+      - run: python probe/speed.py
