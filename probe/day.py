@@ -7,7 +7,7 @@ from pictures import newest
 from look import EYES, Look, plain, shares, small
 import weather
 owners, seconds, tag = sys.argv[1].split(","), int(sys.argv[2]), sys.argv[3]
-random.seed(11); keep = Keep("out"); look = Look(threads=4); old = dict(np.load("probe/old.npz"))
+random.seed(12); keep = Keep("out"); look = Look(threads=4); old = dict(np.load("probe/old.npz"))
 L, N, C, S = (json.load(open(f"data/{f}.json")) for f in ("list", "now", "cameras", "state"))
 cams = L["cameras"]; W = weather.stations(); start = time.time(); seen = set(json.load(open("probe/seen.json")))
 letter = {r[0]: l for r, l in zip(C["cameras"], N["look"])}
@@ -46,11 +46,11 @@ while any(t.is_alive() for t in T) or not todo.empty():
     now, sure = Look.decide(p, near[n]); got.append((n, im, taken, a, b, p, now, float(sure), was))
 print(len(got), dict(bad.most_common(8)), f"{time.time() - start:.0f} s")
 count = collections.Counter((cams[g[0]]["owner"], g[6]) for g in got); print({f"{o} {l}": v for (o, l), v in sorted(count.items())})
-count2 = collections.Counter((cams[g[0]]["owner"], g[8]) for g in got); print('before', {f"{o} {l}": v for (o, l), v in sorted(count2.items())}); random.shuffle(got); most = {"s": 120, "w": 60, "d": 80, "?": 50}; took = collections.Counter(); out = []
+count2 = collections.Counter((cams[g[0]]["owner"], g[8]) for g in got); print('before', {f"{o} {l}": v for (o, l), v in sorted(count2.items())}); random.shuffle(got); most = {"s": 80, "w": 40, "d": 60, "?": 20}; took = collections.Counter(); out = []
 for g in got:
     hot = g[6] != "s" and g[5][0] >= .15
     k = "olds" if g[8] == "s" and g[6] != "s" else "hot" if hot else g[6]
-    if took[k] < (60 if k in ("hot", "olds") else most[g[6]]): took[k] += 1; out.append((g, k))
+    if took[k] < (20 if k in ("hot", "olds") else most[g[6]]): took[k] += 1; out.append((g, k))
 print(dict(took)); random.shuffle(out)
 json.dump({"count": {f"{o} {l}": v for (o, l), v in count.items()}, "all": [(g[0], [round(float(v), 3) for v in g[5]], g[6], g[8]) for g in got]}, open("out/sweep.json", "w"))
 for (n, im, taken, a, b, p, now, sure, was), k in out:

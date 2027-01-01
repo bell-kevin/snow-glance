@@ -1,1 +1,1 @@
-wsdot,oregon,caltrans,seattle,redmond,issaquah,kirkland,utah,colorado,montana 360 day2
+minnesota,montana,oregon,wsdot,caltrans,colorado,north-dakota,missouri 240 day3
