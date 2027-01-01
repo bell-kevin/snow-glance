@@ -8,16 +8,11 @@ jobs:
     steps:
       - run: |
           g(){ curl -sS -L --max-time 30 -A "road-surface-reader/1.0" "$@"; }
-          echo "== NE"; g "https://giscat.ne.gov/dot/rest/services/HighwayCamerasDOT/MapServer/0/query?where=1%3D1&outFields=*&outSR=4326&f=json&resultRecordCount=3" | head -c 3500; echo
-          g "https://giscat.ne.gov/dot/rest/services/HighwayCamerasDOT/MapServer/0/query?where=1%3D1&returnCountOnly=true&f=json"; echo
-          echo "== MT"; g "https://app.mdt.mt.gov/atms/public/cameras" > mt.html; wc -c mt.html; grep -o 'src="[^"]*RWIS[^"]*"' mt.html | head -5; grep -c 'RWIS/' mt.html; grep -n -m3 -B12 -A6 'Aberdeen' mt.html | cut -c1-300 | head -60; grep -io 'href="[^"]*api[^"]*"' mt.html | head
-          echo "== MT rwis"; g "https://mesonet.agron.iastate.edu/geojson/network/MT_RWIS.geojson" | head -c 1200; echo
-          echo "== WY"; g "https://www.wyoroad.info/highway/webcameras/webcameras.html" | sed 's/<script.*<\/script>//' | grep -io 'href="[^"]*"\|src="[^"]*"' | head -40; g https://www.wyoroad.info/robots.txt | head -20
-          echo "== WV"; g "https://www.wv511.org/CameraListing.aspx" | grep -io 'href="[^"]*cam[^"]*"' | head -8; g https://www.wv511.org/robots.txt | head -5
-          echo "== RI"; for p in westbay southcounty newportcounty metro eastbay north; do echo "$p $(g "https://www.dot.ri.gov/travel/cameras_$p.php" | grep -o 'camimages/[^"]*' | sort -u | wc -l)"; done; g "https://www.dot.ri.gov/travel/cameras_westbay.php" | grep -o 'href="[^"]*cameras_[^"]*"' | sort -u
-          echo "== zen"; g "https://zenodo.org/api/records?q=conceptrecid:8370664&all_versions=true" | python3 -c "
-          import json,sys
-          for h in json.load(sys.stdin)['hits']['hits']: print(h['id'],h['metadata']['publication_date'],h['metadata'].get('version'),[(f['key'],f['size']) for f in h['files']][:6])"
-          echo "== zen search"; g "https://zenodo.org/api/records?q=road+surface+condition+camera+New+York&size=8" | python3 -c "
-          import json,sys
-          for h in json.load(sys.stdin)['hits']['hits']: print(h['id'],h['metadata']['title'][:110],h['metadata'].get('license'),[(f['key'],f['size']) for f in h.get('files',[])][:4])"
+          echo "== NE"; g "https://giscat.ne.gov/dot/rest/services/HighwayCamerasDOT/MapServer/0/query?where=1%3D1&outFields=*&outSR=4326&f=json&resultRecordCount=400" | python3 -c "
+          import json,sys,collections
+          f=json.load(sys.stdin)['features']; print(json.dumps(f[0])); print(json.dumps(f[200])); print(collections.Counter(x['attributes']['Status'] for x in f)); [print(x['attributes']['name'],x['attributes']['PhotoURL'],x['attributes']['location'],x['attributes']['retired']) for x in f[::60]]"
+          echo "== WY"; g "https://www.wyoroad.info/Highway/webcameras/all?route=I25Cameras" > wy.html; wc -c wy.html; grep -io '<img[^>]*>' wy.html | head -12; sed 's/<[^>]*>//g' wy.html | grep -v '^\s*$' | head -40 | cut -c1-200
+          g "https://www.wyoroad.info/Highway/webcameras/all?route=I80Cameras" | grep -io '<img[^>]*>' | sed -n '5,9p'
+          echo "== MT card"; g "https://app.mdt.mt.gov/atms/public/cameras/area/263" > mt.html; sed -n '/rwis-img-card/,/rwis-img-card/p' mt.html | head -90 | cut -c1-260
+          echo "== MT surf"; g "https://app.mdt.mt.gov/atms/public/surfaceSensors/area/263" | sed 's/<[^>]*>//g' | grep -v '^\s*$' | sed -n '60,130p' | cut -c1-160
+          echo "== NY"; curl -sSL -o ny.zip "https://zenodo.org/api/records/15257486/files/NYSDOT_quantitative_content_analysis.zip/content"; unzip -l ny.zip | head -30; unzip -l ny.zip | tail -3; unzip -l ny.zip | awk '{print $4,$5,$6}' | sed 's|/[^/]*$||' | sort | uniq -c | head -30
