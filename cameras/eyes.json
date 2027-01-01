@@ -1,0 +1,40 @@
+[
+  {
+    "name": "CLIP ViT-B/32, 8-bit",
+    "by": "OpenAI",
+    "license": "MIT",
+    "file": "clip-vit-base-patch32-vision-8bit.onnx",
+    "url": "https://huggingface.co/Xenova/clip-vit-base-patch32/resolve/6b7c523703ae26e39be4b03774966f8571c7f523/onnx/vision_model_quantized.onnx",
+    "sha256": "583fd1110a514667812fee7d684952aaf82a99b959760c8d7dca7e0ab9839299",
+    "mean": [
+      0.48145466,
+      0.4578275,
+      0.40821073
+    ],
+    "spread": [
+      0.26862954,
+      0.26130258,
+      0.27577711
+    ],
+    "output": "image_embeds"
+  },
+  {
+    "name": "DINOv2 small, 8-bit",
+    "by": "Meta",
+    "license": "Apache License 2.0",
+    "file": "dinov2-small-8bit.onnx",
+    "url": "https://huggingface.co/Xenova/dinov2-small/resolve/c2bb04a51fab207c420665f1946016107bffc701/onnx/model_quantized.onnx",
+    "sha256": "3afdc8bc63b50558d6e5770f5b799bb82455c2311183a2de43803f343a29d917",
+    "mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "spread": [
+      0.229,
+      0.224,
+      0.225
+    ],
+    "output": "last_hidden_state"
+  }
+]
