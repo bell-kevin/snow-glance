@@ -4,10 +4,30 @@ on:
     branches: [probe]
 permissions:
   contents: write
+env:
+  GH_TOKEN: ${{ github.token }}
 jobs:
-  probe:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix: { part: [1, 2] }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: '3.13' }
+      - run: pip install -q -r cameras/requirements.txt && bash probe/models.sh
+      - run: python probe/archive.py ${{ matrix.part }} 2 44
+      - run: bash probe/send.sh out set-iowa-${{ matrix.part }}
+  live:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
-      - run: bash probe/run.sh
+      - uses: actions/setup-python@v7
+        with: { python-version: '3.13' }
+      - run: pip install -q -r cameras/requirements.txt && bash probe/models.sh
+      - run: python cameras/catalog.py catalog.json
+      - run: python probe/live.py 60 8
+      - run: cp catalog.json out/ && bash probe/send.sh out set-night-1
