@@ -49,10 +49,10 @@ async function go(name, place, { width, height, scheme = 'dark' }) {
     out.push((await p.locator('#card').innerText()).replace(/\s+/g, ' ').slice(0, 130)); if (place === 'colorado') await shot('country');
     await p.evaluate(([lat, lng, zoom]) => localStorage.setItem('snow-glance-view', JSON.stringify({ lat, lng, zoom })), PLACES[place]);
     await p.reload(); await p.locator('.chip').first().waitFor(); await p.waitForTimeout(3500);
-    await p.getByRole('button', { name: 'List', exact: true }).click(); await p.locator('.row').first().click(); await p.waitForTimeout(3500); await shot('camera'); chosen = await p.evaluate(() => history.state?.camera ?? ''); out.push('panel ' + await p.evaluate(() => `${Math.round(document.querySelector('.card').getBoundingClientRect().height)} high of ${innerHeight}, corners ${[...document.querySelectorAll('.card .picture, .card .picture img')].map((e) => getComputedStyle(e).borderRadius).join(' ') || 'no picture'}: `) + (await p.locator('#card').innerText()).replace(/\s+/g, ' ')); await ring('first');
+    await p.getByRole('button', { name: 'List', exact: true }).click(); if (!(await p.getByRole('button', { name: 'Hide list' }).isVisible())) out.push('NO WAY TO CLOSE THE LIST'); await p.locator('.row').first().click(); await p.waitForTimeout(3500); await shot('camera'); chosen = await p.evaluate(() => history.state?.camera ?? ''); out.push('panel ' + await p.evaluate(() => `${Math.round(document.querySelector('.card').getBoundingClientRect().height)} high of ${innerHeight}, corners ${[...document.querySelectorAll('.card .picture, .card .picture img')].map((e) => getComputedStyle(e).borderRadius).join(' ') || 'no picture'}: `) + (await p.locator('#card').innerText()).replace(/\s+/g, ' ')); await ring('first');
     for (const how of ['phone', 'button']) {
       const was = await spot(); const inline = await p.locator('.picture').count();
-      if (inline) await p.locator('.picture').click(); else await p.getByText('See the picture').click();
+      if (inline) await p.locator('.picture').click(); else await p.getByText(/^(See the picture|Camera map)$/).click();
       await p.waitForTimeout(4000);
       const inside = p.url().startsWith(SITE); const img = inside ? await p.evaluate(() => { const i = document.querySelector('.photo img'); return i ? `${i.naturalWidth}x${i.naturalHeight}` : document.querySelector('.photo-box p')?.textContent; }) : 'its own page ' + new URL(p.url()).host;
       if (how === 'phone') await shot('picture').catch(() => {});
