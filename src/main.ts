@@ -136,9 +136,12 @@ function drawCamera(c: Camera) {
     map?.room();
   });
   img.addEventListener('load', () => map?.room());
-  say.textContent = `Picture: ${taken(c, null)}.`;
+  const caption = (at: number | null) => {
+    say.textContent = at ? `Newest picture: ${timed(at, c)}.` : `Newest picture. ${printed(c) ? 'Its time is printed on it' : 'They don’t say when it was taken'}.`;
+  };
+  caption(null);
   void newest(c).then(({ src, at }) => {
-    say.textContent = `Picture: ${taken(c, at)}.`;
+    caption(at);
     img.src = src;
   });
 }
