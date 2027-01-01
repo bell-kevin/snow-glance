@@ -24,26 +24,26 @@ A mark fades once its picture is two hours old, and after eight hours it's gone.
 
 ## How often it's right
 
-It was tried on pictures from cameras it had never seen: 1,984 pictures from 1,605 cameras, each judged by a version that hadn't learned from that camera.
+It was tried on pictures from cameras it had never seen: 2,234 pictures from 1,855 cameras, each judged by a version that hadn't learned from that camera.
 
 | | Clear pictures | Answered | Right, of those | Snowy roads found |
 | --- | --- | --- | --- | --- |
-| By day | 647 | 519 (80%) | 494 (95%) | 117 of 149 |
-| At night | 913 | 738 (81%) | 708 (96%) | 72 of 106 |
-| Together | 1,560 | 1,257 (81%) | 1,202 (96%) | 189 of 255 |
+| By day | 883 | 683 (77%) | 651 (95%) | 153 of 190 |
+| At night | 913 | 709 (78%) | 682 (96%) | 70 of 106 |
+| Together | 1,796 | 1,392 (78%) | 1,333 (96%) | 223 of 296 |
 
-- **When it says snowy,** it's right 93% of the time (189 of 204). The page says "Looks snowy" when it's at least 80% sure and "May be snowy" when it isn't. Across all its answers, "looks" was right 96% of the time and "may be" 81%.
-- **Of the 66 snowy roads it missed,** it couldn't tell for 58, called 7 dry and 1 wet.
+- **When it says snowy,** it's right 91% of the time (223 of 244). The page says "Looks snowy" when it's at least 80% sure and "May be snowy" when it isn't. Across all its answers, "looks" was right 96% of the time and "may be" 82%.
+- **Of the 73 snowy roads it missed,** it couldn't tell for 64, called 8 dry and 1 wet.
 - **On the live map,** in the night of January 1, it was checked on 181 more cameras it had never learned from. Of the clear ones it answered 101 and got 93 right (92%). Seven of the eight misses were dry roads called wet, so it now has to be surer before it says wet.
-- **By daylight,** the next morning, it called 24 roads in six mountain and plains states snowy, and only one was. Nineteen were plowed roads with snow beside them, and four were too hard to judge. It has since learned from 255 pictures from those states. Judged by a version that hadn't met the camera, 3 of them would still be called snowy by mistake.
+- **By daylight,** the next morning, it called 24 roads in six mountain and plains states snowy, and only one was. Nineteen were plowed roads with snow beside them, and four were too hard to judge. So it learned from pictures of those states, and was checked again on 313 new pictures from six western states: of 54 roads it called snowy, 31 were, 11 weren't, and 12 were too hard to judge. It has learned from those too. Judged by a version that hadn't met the camera, 33 of 37 are right there now.
 - **At night** about a third of the pictures are too dark, foggy or blurry for anyone to tell (147 of 480 picked at random on one cold night). It says "can't tell" for nearly all of those.
 
-**Who decided what was right:** Claude, the AI that wrote this, looked at 2,340 pictures one by one without knowing what the model said, and set 517 aside because it couldn't decide itself. Six researchers sorted the 161 pictures from New York, and those count where at least four agreed. So the hardest pictures aren't in the table, and how sure it has to be was picked with these same pictures. In real life it will do a little worse.
+**Who decided what was right:** Claude, the AI that wrote this, looked at 2,653 pictures one by one without knowing what the model said, and set 580 aside because it couldn't decide itself. Six researchers sorted the 161 pictures from New York, and those count where at least four agreed. So the hardest pictures aren't in the table, and how sure it has to be was picked with these same pictures. In real life it will do a little worse.
 
 **What it finds hard:**
 
-- **Plowed roads with snow left in streaks,** above all on wide highways seen from far away. A version that had never met any camera in New York found only 22 of 62 snowy roads there and called 20 of them dry. Once it had learned from other cameras there, it found 42 and called 1 dry. Expect the same kind of slip in places it hasn't learned from yet.
-- **Snowy roads by day outside Iowa and New York.** Nearly all its daytime snow comes from those two states so far. At night it was tried on live cameras in 18 states.
+- **Plowed roads with snow left in streaks,** above all on wide highways seen from far away. A version that had never met any camera in New York found only 22 of 62 snowy roads there and called 18 of them dry. Once it had learned from other cameras there, it found 41 and called 1 dry. Expect the same kind of slip in places it hasn't learned from yet.
+- **Snowy roads by day outside Iowa and New York.** Of its 190 pictures with snow on the road by day, 148 come from those two states, and the others from the West. At night it was tried on live cameras in 18 states.
 - **Thin ice.** Nobody can see that in a picture, and neither can it.
 
 ## How it works

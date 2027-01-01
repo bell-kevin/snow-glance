@@ -278,6 +278,7 @@ OWNERS = {f.__name__.replace("_", "-"): f for f in (
 
 
 CHANGES = ("montana",)  # owners whose pictures get a new address each time
+STUCK = ("oregon-710",)  # shows a picture from months ago, with today's date above it
 
 
 def ask_owner(name):
@@ -286,7 +287,7 @@ def ask_owner(name):
     fine = welcome({address for row in rows for address in row[4].values()})
     for code, lat, lng, place, links in rows:
         way = next((w for w in ("still", "packed", "video") if links.get(w) in fine), None)
-        if way and abs(float(lat)) > 1 and abs(float(lng)) > 1:
+        if way and abs(float(lat)) > 1 and abs(float(lng)) > 1 and f"{name}-{slug(code)}" not in STUCK:
             found[f"{name}-{slug(code)}"] = {"owner": name, "place": " ".join(str(place).split()),
                                              "lat": round(float(lat), 5), "lng": round(float(lng), 5), way: links[way]}
     return found
