@@ -2,7 +2,7 @@
 
 Open it here: <https://bell-kevin.github.io/snow-glance/>
 
-A free live map of snowy roads. States put thousands of cameras along their roads and share the pictures with everyone. About once an hour, this project looks at a new picture from each one and marks the road **snowy**, **wet**, **dry** or **can't tell**. It runs in the browser on any phone, tablet or computer. There's nothing to install, no sign-in, no ads and no tracking, and it's free and open source.
+A free live map of snowy roads. States put thousands of cameras along their roads and share the pictures with everyone. Every one to three hours, this project looks at a new picture from each one and marks the road **snowy**, **wet**, **dry** or **can't tell**. It runs in the browser on any phone, tablet or computer. There's nothing to install, no sign-in, no ads and no tracking, and it's free and open source.
 
 > **It's a computer's guess from a picture, and it can be wrong. Never rely on it for your safety.** It sees one spot, not the whole road, and a picture can't show black ice. Check your state's road report before you go. Each camera on the map links to it.
 
@@ -49,7 +49,7 @@ It was tried on pictures from cameras it had never seen: 1,729 pictures from 1,3
 
 Everything runs on GitHub's free machines and pages. No keys, accounts or paid services are involved.
 
-1. A [workflow](.github/workflows/roads.yml) asks each owner for its list of cameras, then for a new picture from each camera, one a second at most. Cold places come up about once an hour, warm ones every three hours.
+1. A [workflow](.github/workflows/roads.yml) asks each owner for its list of cameras, then for a new picture from each camera, one a second at most. Most cold places come up about once an hour. Warm ones, and those in the states with the most cameras, take up to three.
 2. Two open picture models turn each picture into numbers, and a small part taught for this project turns those into an answer. Where it's mild, it has to be surer before it says snowy.
 3. Two small files go to the [road-data](https://github.com/bell-kevin/snow-glance/tree/road-data) branch. The site fetches those, and the next round starts about 40 minutes later.
 
