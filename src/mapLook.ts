@@ -7,6 +7,13 @@
 import type { ExpressionSpecification, LayerSpecification, Map as MapLibre } from 'maplibre-gl';
 import { lettersScale } from './lib/letters.ts';
 
+/** The ring around the chosen camera: its radius, and the air around it, in pixels. The room for both is --ring in index.css. */
+export const RING = 23;
+export const CLEAR = 8;
+export const ringSize = () => Math.min(1.35, lettersScale());
+/** How wide the ring is, with its own line. */
+export const ringRoom = () => 2 * ((RING + 2) * ringSize() + 2);
+
 type Paint = Parameters<MapLibre['setPaintProperty']>[1];
 
 interface Look {
@@ -67,10 +74,17 @@ export function paintFor(layer: LayerSpecification, look: Look): [property: stri
   return [];
 }
 
+/** About how big a style's letters are close up, for a plain number and for one that changes with the zoom. */
+export function sizeCloseUp(size: unknown): number {
+  const last = Array.isArray(size) ? size.at(-1) : typeof size === 'object' ? (size as { stops?: unknown[][] } | null)?.stops?.at(-1)?.[1] : size;
+  return typeof last === 'number' ? last : 12;
+}
+
 /** Close up, a town's name may step aside for the ring around a chosen camera, instead of lying under it or going away. */
-export function aside(anchor: unknown): ExpressionSpecification {
+export function aside(anchor: unknown, letters: number): ExpressionSpecification {
   const first = typeof anchor === 'string' ? anchor : 'center';
-  const ways = [['bottom', [0, -2.3]], ['top', [0, 2.3]], ['left', [2.3, 0]], ['right', [-2.3, 0]]].filter(([way]) => way !== first).flat();
+  const far = (ringRoom() / 2 + 5) / Math.min(letters, 16 * lettersScale());
+  const ways = [['bottom', [0, -far]], ['top', [0, far]], ['left', [far, 0]], ['right', [-far, 0]]].filter(([way]) => way !== first).flat();
   return ['step', ['zoom'], ['literal', [first, [0, 0]]], 9.5, ['literal', [first, [0, 0], ...ways]]] as never;
 }
 
@@ -82,7 +96,7 @@ export function dress(map: MapLibre, dark: boolean) {
     // The dark style has its towns in capitals, the light one doesn't. Capitals are slower to read and take more room.
     if (layer['source-layer'] === 'place') {
       map.setLayoutProperty(layer.id, 'text-transform', 'none');
-      map.setLayoutProperty(layer.id, 'text-variable-anchor-offset', aside(layer.layout?.['text-anchor']));
+      map.setLayoutProperty(layer.id, 'text-variable-anchor-offset', aside(layer.layout?.['text-anchor'], sizeCloseUp(layer.layout?.['text-size']) * scale));
     }
     if (scale > 1) {
       const size = layer.layout?.['text-size'];
