@@ -1,0 +1,23 @@
+name: Probe2
+on: { push: { branches: [probe2] } }
+permissions: { contents: read }
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - run: |
+          g(){ curl -sS -L --max-time 30 -A "road-surface-reader/1.0" "$@"; }
+          echo "== NE"; g "https://giscat.ne.gov/dot/rest/services/HighwayCamerasDOT/MapServer/0/query?where=1%3D1&outFields=*&outSR=4326&f=json&resultRecordCount=3" | head -c 3500; echo
+          g "https://giscat.ne.gov/dot/rest/services/HighwayCamerasDOT/MapServer/0/query?where=1%3D1&returnCountOnly=true&f=json"; echo
+          echo "== MT"; g "https://app.mdt.mt.gov/atms/public/cameras" > mt.html; wc -c mt.html; grep -o 'src="[^"]*RWIS[^"]*"' mt.html | head -5; grep -c 'RWIS/' mt.html; grep -n -m3 -B12 -A6 'Aberdeen' mt.html | cut -c1-300 | head -60; grep -io 'href="[^"]*api[^"]*"' mt.html | head
+          echo "== MT rwis"; g "https://mesonet.agron.iastate.edu/geojson/network/MT_RWIS.geojson" | head -c 1200; echo
+          echo "== WY"; g "https://www.wyoroad.info/highway/webcameras/webcameras.html" | sed 's/<script.*<\/script>//' | grep -io 'href="[^"]*"\|src="[^"]*"' | head -40; g https://www.wyoroad.info/robots.txt | head -20
+          echo "== WV"; g "https://www.wv511.org/CameraListing.aspx" | grep -io 'href="[^"]*cam[^"]*"' | head -8; g https://www.wv511.org/robots.txt | head -5
+          echo "== RI"; for p in westbay southcounty newportcounty metro eastbay north; do echo "$p $(g "https://www.dot.ri.gov/travel/cameras_$p.php" | grep -o 'camimages/[^"]*' | sort -u | wc -l)"; done; g "https://www.dot.ri.gov/travel/cameras_westbay.php" | grep -o 'href="[^"]*cameras_[^"]*"' | sort -u
+          echo "== zen"; g "https://zenodo.org/api/records?q=conceptrecid:8370664&all_versions=true" | python3 -c "
+          import json,sys
+          for h in json.load(sys.stdin)['hits']['hits']: print(h['id'],h['metadata']['publication_date'],h['metadata'].get('version'),[(f['key'],f['size']) for f in h['files']][:6])"
+          echo "== zen search"; g "https://zenodo.org/api/records?q=road+surface+condition+camera+New+York&size=8" | python3 -c "
+          import json,sys
+          for h in json.load(sys.stdin)['hits']['hits']: print(h['id'],h['metadata']['title'][:110],h['metadata'].get('license'),[(f['key'],f['size']) for f in h.get('files',[])][:4])"
