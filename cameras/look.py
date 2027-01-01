@@ -19,8 +19,8 @@ EYES = json.loads((HERE / "eyes.json").read_text())
 SIZE = 224  # what both models take
 # A smaller share than this is too close to call: snowy, wet, dry. Most roads are dry at any moment, so a false alarm
 # is likelier than a miss, and it has to be surer before it says snowy or wet.
-SURE = (0.7, 0.75, 0.6)
-BARE = 0.2  # with a bigger chance of snow than this, it doesn't call a road dry
+SURE = (0.7, 0.85, 0.6)
+BARE = 0.15  # with a bigger chance of snow than this, it doesn't call a road dry
 PLAIN = 0.8  # the first model alone settles it from here on, if it isn't about snow or water
 
 
