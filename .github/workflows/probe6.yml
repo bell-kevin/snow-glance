@@ -19,6 +19,8 @@ jobs:
           by = collections.defaultdict(collections.Counter)
           for (i, _, _, _, o, _), l in zip(c["cameras"], n["look"]): by[o][l] += 1
           for o, k in by.items(): print(o, dict(k))
+          import time
+          old=collections.Counter(next(r[4] for r in [q]) for q in c["cameras"] if "at" in s.get(q[0],{}) and s[q[0]]["at"] < time.time()-28800); print("old", dict(old))
           print(len(s), "tried", sum("p" in v for v in s.values()), "read")
           P
       - run: mkdir out && cp roads/cameras.json roads/now.json out/ && git init -q -b rehearsal out && cd out && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com" && git add -A && git commit -qm "Rehearsal" && git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" rehearsal

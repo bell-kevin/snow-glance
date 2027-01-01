@@ -1,10 +1,12 @@
 """Says what's on the road in one picture: snow, water, nothing, or "can't tell".
 
-An open picture model (eyes.json has its address, license and fingerprint) turns a picture into numbers. A small
-part of our own (head.npz, taught by teach.py) turns those into four shares that add up to one.
+Two open picture models (eyes.json has their addresses, licenses and fingerprints) turn a picture into numbers. A small
+part of our own (head.npz, taught by teach.py) turns those into four shares that add up to one. The second model is only
+asked when the first one alone isn't sure that the road is dry or that nothing can be told.
 """
 import hashlib
 import json
+import math
 import pathlib
 import urllib.request
 
@@ -14,19 +16,21 @@ import onnxruntime
 
 HERE = pathlib.Path(__file__).parent
 EYES = json.loads((HERE / "eyes.json").read_text())
-SURE = 0.55  # a smaller share than this is too close to call
+SIZE = 224  # what both models take
+SURE = 0.6  # a smaller share than this is too close to call
+PLAIN = 0.8  # the first model alone settles it from here on, if it isn't about snow or water
 
 
-def eyes():
-    """The picture model, fetched once and checked, so nobody can swap it."""
-    path = pathlib.Path("eyes") / EYES["file"]
+def fetched(eye):
+    """One of the picture models, fetched once and checked, so nobody can swap it."""
+    path = pathlib.Path("eyes") / eye["file"]
     if not path.exists():
         path.parent.mkdir(exist_ok=True)
-        with urllib.request.urlopen(EYES["url"], timeout=120) as answer:
+        with urllib.request.urlopen(eye["url"], timeout=120) as answer:
             path.write_bytes(answer.read())
-    if hashlib.sha256(path.read_bytes()).hexdigest() != EYES["sha256"]:
+    if hashlib.sha256(path.read_bytes()).hexdigest() != eye["sha256"]:
         path.unlink()
-        raise SystemExit("The picture model isn't the one we tested.")
+        raise SystemExit(f"{eye['name']} isn't the one we tested.")
     return path
 
 
@@ -35,7 +39,7 @@ def views(seen):
     high, wide = seen.shape[:2]
     side = min(high, wide)
     parts = [seen, seen[:, :side], seen[:, wide - side:]] if wide >= high else [seen, seen[:side], seen[high - side:]]
-    return [cv2.resize(p, (EYES["size"], EYES["size"]), interpolation=cv2.INTER_AREA if min(p.shape[:2]) > EYES["size"] else cv2.INTER_LINEAR) for p in parts]
+    return [cv2.resize(p, (SIZE, SIZE), interpolation=cv2.INTER_AREA if min(p.shape[:2]) > SIZE else cv2.INTER_LINEAR) for p in parts]
 
 
 def small(seen, wide=720):
@@ -43,43 +47,56 @@ def small(seen, wide=720):
     return seen if seen.shape[1] <= wide else cv2.resize(seen, (wide, round(seen.shape[0] * wide / seen.shape[1])), interpolation=cv2.INTER_AREA)
 
 
-def shape(found):
-    """One row of numbers for a picture: the whole of it, and its two ends together."""
-    found = found / np.linalg.norm(found, axis=1, keepdims=True)
-    return np.concatenate([found[0], found[1:].mean(0)])
+def shares(head, which, rows):
+    """Four shares that add up to one for each row: snowy, wet, dry, can't tell."""
+    score = (rows - head[f"center{which}"]) / head[f"scale{which}"] @ head[f"weights{which}"].T + head[f"bias{which}"]
+    share = np.exp(score - score.max(-1, keepdims=True))
+    return share / share.sum(-1, keepdims=True)
+
+
+def plain(share):
+    return max(share[2], share[3]) >= PLAIN
 
 
 class Look:
-    WARM = 12.0  # degrees C at every one of the closest stations: no snow on any road
+    WARM = 2.0  # degrees C at the coldest of the closest stations: above this, snow on a road gets less and less likely
 
     def __init__(self, threads=2):
         options = onnxruntime.SessionOptions()
         options.intra_op_num_threads = threads
-        self.eyes = onnxruntime.InferenceSession(str(eyes()), options, providers=["CPUExecutionProvider"])
-        self.takes = self.eyes.get_inputs()[0].name
-        self.gives = [EYES["output"]]
-        self.mean, self.spread = (np.float32(EYES[k]) for k in ("mean", "spread"))
+        self.eyes = [onnxruntime.InferenceSession(str(fetched(eye)), options, providers=["CPUExecutionProvider"]) for eye in EYES]
         self.head = dict(np.load(HERE / "head.npz"))
 
-    def see(self, seen):
-        """What the picture model makes of the views of one picture."""
-        parts = np.stack([cv2.cvtColor(v, cv2.COLOR_BGR2RGB) for v in views(small(seen))]).astype(np.float32) / 255
-        found = self.eyes.run(self.gives, {self.takes: ((parts - self.mean) / self.spread).transpose(0, 3, 1, 2)})[0]
-        return found if found.ndim == 2 else np.concatenate([found[:, 0], found[:, 1:].mean(1)], 1)
+    def see(self, which, parts):
+        """One row of numbers for a picture: what one model makes of the whole of it, and of its two ends together."""
+        eye, session = EYES[which], self.eyes[which]
+        x = ((parts - np.float32(eye["mean"])) / np.float32(eye["spread"])).transpose(0, 3, 1, 2)
+        found = session.run([eye["output"]], {session.get_inputs()[0].name: x})[0]
+        if found.ndim == 3:
+            found = np.concatenate([found[:, 0], found[:, 1:].mean(1)], 1)
+        found = found / np.linalg.norm(found, axis=1, keepdims=True)
+        return np.concatenate([found[0], found[1:].mean(0)])
+
+    @staticmethod
+    def parts(seen):
+        return np.stack([cv2.cvtColor(v, cv2.COLOR_BGR2RGB) for v in views(small(seen))]).astype(np.float32) / 255
 
     def __call__(self, seen):
         """Four shares that add up to one: snowy, wet, dry, can't tell."""
-        row = (shape(self.see(seen)) - self.head["center"]) / self.head["scale"]
-        score = self.head["weights"] @ row + self.head["bias"]
-        share = np.exp(score - score.max())
-        return share / share.sum()
+        parts = self.parts(seen)
+        first = self.see(0, parts)
+        share = shares(self.head, 1, first)
+        if plain(share):
+            return share
+        return shares(self.head, 2, np.concatenate([first, self.see(1, parts)]))
 
     @staticmethod
     def decide(p, near=()):
         """One letter (s snowy, w wet, d dry, ? can't tell) and how sure it is."""
         p = [float(v) for v in p]
-        if near and min(c for _, c, _, _ in near) > Look.WARM:
-            p = [0.0, p[1], p[2], p[3] + p[0]]
+        if near and (warm := min(c for _, c, _, _ in near) - Look.WARM) > 0 and p[0] < 1:
+            odds = p[0] / (1 - p[0]) * math.exp(-warm / 2)
+            p = [odds / (1 + odds), p[1], p[2], p[3] + p[0] - odds / (1 + odds)]  # what it loses becomes doubt
         best = max(range(3), key=lambda i: p[i])
         if p[3] >= p[best] or p[best] < SURE:
             return "?", max(p[3], 1 - p[best])

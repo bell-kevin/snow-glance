@@ -7,7 +7,7 @@ import numpy as np
 
 import round as rounds
 import weather
-from look import EYES, Look, views
+from look import EYES, SIZE, Look, plain, views
 
 HERE = pathlib.Path(__file__).parent
 CAMERA = {"lat": 41.0, "lng": -99.0, "place": "Route 1 at Mile 2", "owner": "south-dakota", "still": "https://example.org/1.jpg", "cold": True}
@@ -28,6 +28,9 @@ class Rounds(unittest.TestCase):
 
     def test_where_snow_was_seen_it_keeps_looking(self):
         self.assertEqual(rounds.due({"a": {**CAMERA, "cold": False}}, {"a": {"tried": 99_000, "snow": 90_000}}, 100_000), ["a"])
+
+    def test_a_broken_camera_is_asked_less_often(self):
+        self.assertEqual(rounds.due({"a": CAMERA, "b": CAMERA}, {"a": {"tried": 95_000, "failed": 3}, "b": {"tried": 95_000, "failed": 2}}, 100_000), ["b"])
 
     def test_cold_at_any_station_or_snow_falling_counts(self):
         self.assertTrue(rounds.is_cold([(1, 9.0, "", 0), (30, 3.0, "", 0)]))
@@ -75,11 +78,21 @@ class Looks(unittest.TestCase):
         self.assertEqual(Look.decide([0.4, 0.3, 0.3, 0.0], FREEZING)[0], "?")
 
     def test_no_snow_where_it_is_warm(self):
-        self.assertNotEqual(Look.decide(SNOW, WARM)[0], "s")
+        self.assertEqual(Look.decide(SNOW, WARM)[0], "?")
+        self.assertEqual(Look.decide(SNOW, [(10, 15.0, "", 0), (40, 3.0, "", 2000)])[0], "s")  # a cold mountain nearby
+        self.assertEqual(Look.decide(DRY, WARM)[0], "d")
 
     def test_three_square_views(self):
         for shape in ((240, 352, 3), (1080, 1920, 3), (500, 300, 3)):
-            self.assertEqual([v.shape for v in views(np.zeros(shape, np.uint8))], [(EYES["size"], EYES["size"], 3)] * len(views(np.zeros(shape, np.uint8))))
+            self.assertEqual([v.shape for v in views(np.zeros(shape, np.uint8))], [(SIZE, SIZE, 3)] * 3)
+
+    def test_the_second_model_is_for_snow_water_and_doubt(self):
+        self.assertEqual([plain(p) for p in (SNOW, WET, DRY, DARK, [0.3, 0.0, 0.7, 0.0])], [False, False, True, True, False])
+
+    def test_the_models_are_pinned(self):
+        for eye in EYES:
+            self.assertRegex(eye["url"], r"/resolve/[0-9a-f]{40}/")
+            self.assertRegex(eye["sha256"], r"^[0-9a-f]{64}$")
 
 
 class Lists(unittest.TestCase):
