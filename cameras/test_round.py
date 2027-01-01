@@ -1,7 +1,11 @@
 """python -m unittest discover -s cameras   (no camera is asked for anything)"""
+import contextlib
 import json
 import pathlib
+import tempfile
+import time
 import unittest
+import unittest.mock
 
 import numpy as np
 
@@ -70,12 +74,38 @@ class Rounds(unittest.TestCase):
         self.assertEqual(self.files({"a": {}}, owner="texas")[0]["cameras"][0][5], "")
 
 
+class Machines(unittest.TestCase):
+    def test_every_camera_has_one_machine(self):
+        names = [f"owner-{i}" for i in range(1000)]
+        shares = [[n for n in names if rounds.mine(n, part, 2)] for part in (0, 1)]
+        self.assertEqual(sorted(shares[0] + shares[1]), sorted(names))
+        self.assertTrue(all(400 < len(s) < 600 for s in shares))
+
+    def test_the_shares_become_one_and_a_machine_that_failed_changes_nothing(self):
+        with tempfile.TemporaryDirectory() as folder:
+            folder, at = pathlib.Path(folder), int(time.time())
+            camera = {k: v for k, v in CAMERA.items() if k != "cold"}
+            old = {"print": "0", "at": at - 7000, "p": WET}
+            rounds.write(folder, "list.json", {"made": 1, "cameras": {"a": camera, "b": camera}})
+            rounds.write(folder, "state.json", {"a": old, "b": old, "gone": old})
+            rounds.write(folder, "part-0.json", {"list": {"made": 2, "cameras": {"a": camera, "b": camera, "new": camera}}, "state": {"a": {"print": "1", "at": at, "p": DRY}}})
+            with unittest.mock.patch.object(rounds, "weather_near", lambda cameras: {n: FREEZING for n in cameras}), contextlib.redirect_stdout(None):
+                rounds.put_together(folder)
+            self.assertEqual(rounds.read(folder, "now.json")["look"], "dw-")
+            self.assertEqual(set(rounds.read(folder, "state.json")), {"a", "b"})
+            self.assertEqual(rounds.read(folder, "list.json")["made"], 2)
+            self.assertFalse(list(folder.glob("part-*")))
+
+
 class Looks(unittest.TestCase):
     def test_clear_answers(self):
         self.assertEqual([Look.decide(p, FREEZING)[0] for p in (SNOW, WET, DRY, DARK)], ["s", "w", "d", "?"])
 
     def test_too_close_to_call(self):
         self.assertEqual(Look.decide([0.4, 0.3, 0.3, 0.0], FREEZING)[0], "?")
+        self.assertEqual(Look.decide([0.05, 0.65, 0.2, 0.1], FREEZING)[0], "w")
+        self.assertEqual(Look.decide([0.65, 0.05, 0.2, 0.1], FREEZING)[0], "?")  # snow has to be surer
+        self.assertEqual(Look.decide([0.25, 0.05, 0.65, 0.05], FREEZING)[0], "?")  # and so does dry, where it may be snow
 
     def test_no_snow_where_it_is_warm(self):
         self.assertEqual(Look.decide(SNOW, WARM)[0], "?")

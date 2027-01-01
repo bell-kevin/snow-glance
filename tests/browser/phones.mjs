@@ -152,6 +152,21 @@ broken = false;
 await page.getByRole('button', { name: 'Try again' }).click().catch(() => {});
 await page.getByText(/cameras here look/).waitFor({ timeout: 10000 }).catch(() => problems.push('trying again does nothing'));
 
+// A browser that can't draw the map still gets the list, and a typed town puts it around that town.
+const plain = await browser.newPage({ viewport: { width: 412, height: 800 }, serviceWorkers: 'block' });
+await plain.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
+broken = true;
+await plain.goto(SITE);
+await plain.getByRole('button', { name: 'Try again' }).click({ timeout: 10000 }).catch(() => problems.push('without a map and results there is no way to try again'));
+broken = false;
+await plain.getByRole('button', { name: 'Try again' }).click({ timeout: 10000 }).catch(() => {});
+await plain.locator('.row').first().waitFor({ timeout: 10000 }).catch(() => problems.push('without a map there is no list'));
+await plain.getByRole('combobox').fill('lincoln, ne');
+await plain.getByRole('option', { name: 'Lincoln, NE' }).click({ timeout: 10000 }).catch(() => problems.push('without a map no town can be picked'));
+await plain.getByText(/ mi$/).first().waitFor({ timeout: 10000 }).catch(() => problems.push('without a map the list is not around the town'));
+await plain.screenshot({ path: join(out, 'no-map.png') });
+for (const p of await plain.evaluate(untidy)) problems.push(`no map: ${p}`);
+
 await browser.close();
 server.close();
 console.log(problems.length ? `${problems.length} problems:\n${[...new Set(problems)].join('\n')}` : 'No problems found.');

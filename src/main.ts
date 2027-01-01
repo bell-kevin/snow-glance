@@ -29,6 +29,10 @@ let selected: string | null = null;
 let listed = false;
 let me: Spot | null = null;
 let map: RoadMap | null = null;
+/** A browser that can't show the map gets the list alone, around a town if they typed one. */
+let mapless = false;
+let town: Spot | null = null;
+const NEARBY = 60; // miles
 
 /* Light, dark, or as the phone has it */
 type Theme = 'auto' | 'light' | 'dark';
@@ -49,6 +53,8 @@ const visible = () => (roads?.cameras ?? []).filter((c) => !hidden.has(c.look));
 
 function inView(): Camera[] {
   if (!roads) return [];
+  const spot = town ?? me;
+  if (mapless) return spot ? roads.cameras.filter((c) => miles(spot, c) <= NEARBY) : roads.cameras;
   const v = map?.view();
   if (!v) return roads.cameras;
   return roads.cameras.filter((c) => c.lat >= v.south && c.lat <= v.north && c.lng >= v.west && c.lng <= v.east);
@@ -70,7 +76,7 @@ function drawSummary() {
   }
   const here = inView();
   const counts = Object.fromEntries(LOOKS.map((l) => [l, here.filter((c) => c.look === l).length])) as Record<Look, number>;
-  const spot = me ?? (map ? map.view() : null);
+  const spot = mapless ? town ?? me : me ?? (map ? map.view() : null);
   const order = (c: Camera) => (c.look === 'snowy' ? 0 : c.look === 'unsure' ? 2 : 1);
   const list = listed
     ? here.filter((c) => !hidden.has(c.look)).map((c) => ({ c, away: spot ? miles(spot, c) : 0 })).sort((a, b) => order(a.c) - order(b.c) || a.away - b.away).slice(0, 60)
@@ -81,10 +87,10 @@ function drawSummary() {
     <div class="chips" role="group" aria-label="Show on the map">
       ${LOOKS.map((l) => `<button type="button" class="chip chip-${l}" data-look="${l}" aria-pressed="${!hidden.has(l)}">${shape(l, 20)}<span>${NAMES[l]}</span><b>${counts[l].toLocaleString('en-US')}</b></button>`).join('')}
     </div>
-    ${listed ? `<ul class="list">${list.map(({ c }) => row(c, me)).join('') || '<li class="note">Nothing here. Move the map or turn on more of the buttons above.</li>'}</ul>` : ''}
+    ${listed ? `<ul class="list">${list.map(({ c }) => row(c, mapless ? spot : me)).join('') || `<li class="note">Nothing here. ${mapless ? 'Try another town' : 'Move the map'} or turn on more of the buttons above.</li>`}</ul>` : ''}
     <div class="foot">
       <p class="note">${listed ? `Updated ${ago(roads.made, now())}.` : `Updated ${ago(roads.made, now())}. A computer’s guess, so look before you drive.`}</p>
-      ${here.length ? `<button type="button" class="quiet" data-do="list" aria-expanded="${listed}">${listed ? 'Hide list' : 'List'}</button>` : ''}
+      ${here.length && !mapless ? `<button type="button" class="quiet" data-do="list" aria-expanded="${listed}">${listed ? 'Hide list' : 'List'}</button>` : ''}
     </div>`;
 }
 
@@ -152,7 +158,8 @@ card.addEventListener('click', (e) => {
 
 async function load() {
   trouble = '';
-  if (!roads) draw();
+  const first = !roads;
+  if (first) draw();
   try {
     roads = await loadRoads();
     map?.show(visible());
@@ -160,7 +167,7 @@ async function load() {
     if (!roads) trouble = navigator.onLine === false ? 'No internet right now' : 'The results won’t load right now';
   }
   // Nothing moves away from under someone reading the list.
-  if (!listed || selected) draw();
+  if (first || !listed || selected) draw();
 }
 
 /* Towns and ZIP codes */
@@ -196,6 +203,7 @@ function choose(i: number) {
   search.blur();
   places = [];
   drawPlaces();
+  town = place;
   pick(null);
   map?.go(place, 9.5);
 }
@@ -227,6 +235,7 @@ near.addEventListener('click', () => {
     ({ coords }) => {
       near.classList.remove('busy');
       me = { lat: coords.latitude, lng: coords.longitude };
+      town = null;
       pick(null);
       map?.me(me);
       map?.go(me, 9.5);
@@ -280,7 +289,7 @@ map = makeMap($('map'), start(), isDark(), {
   // No map in this browser: the list does the whole job.
   onFail: () => {
     document.documentElement.classList.add('no-map');
-    listed = true;
+    mapless = listed = true;
     draw();
   },
 });

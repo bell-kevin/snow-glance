@@ -11,5 +11,5 @@ jobs:
       - uses: actions/setup-python@v7
         with: { python-version: '3.13' }
       - run: pip install -q -r cameras/requirements.txt && git fetch -q --depth 1 origin road-data && mkdir data && git archive FETCH_HEAD | tar -x -C data
-      - run: PYTHONPATH=probe python probe/livecheck.py 1
-      - run: bash probe/send.sh out set-check-1
+      - run: PYTHONPATH=probe python probe/livecheck.py 2
+      - run: bash probe/send.sh out set-check-2

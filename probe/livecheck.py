@@ -13,7 +13,7 @@ for n, l in zip(names, N["look"]):
     if l != "-" and n not in skip: by[l].append(n)
 print({k: len(v) for k, v in by.items()})
 pick = []
-for l, most in (("s", 220), ("w", 50), ("d", 60), ("?", 30)): pick += [(n, l) for n in random.sample(by[l], min(most, len(by[l])))]
+for l, most in (("s", 220), ("w", 60), ("d", 80), ("?", 30)): pick += [(n, l) for n in random.sample(by[l], min(most, len(by[l])))]
 own = collections.defaultdict(list); got = []
 for n, l in pick: own[cams[n]["owner"]].append((n, l))
 def go(mine):
