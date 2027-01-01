@@ -275,8 +275,10 @@ for (const [w, h] of [[1920, 1080], [320, 260], [300, 552], [328, 334], [900, 26
       const got = await route.fetch();
       await route.fulfill({ response: got, body: grow(await got.text(), scale) });
     });
+    let send;
+    const asked = new Promise((done) => (send = done));
     await page.route('**/icon-512.png', async (route) => {
-      await new Promise((r) => setTimeout(r, 900));
+      await asked;
       await route.fulfill({ contentType: 'image/svg+xml', body: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="#47a"/><circle cx="50%" cy="50%" r="40" fill="#fff"/></svg>` });
     });
     try {
@@ -297,8 +299,10 @@ for (const [w, h] of [[1920, 1080], [320, 260], [300, 552], [328, 334], [900, 26
         look();
       });
       await page.getByText('See the picture').click();
+      // The picture stays away until the page has said that it's coming.
+      await page.getByText('Getting their newest picture').waitFor({ timeout: 10000 }).catch(() => problems.push(`${who}: nothing says that the picture is on its way`));
       await page.waitForTimeout(400);
-      if (!(await page.getByText('Getting their newest picture').isVisible())) problems.push(`${who}: nothing says that the picture is on its way`);
+      send();
       await page.waitForTimeout(1600);
       await page.screenshot({ path: join(out, `shape-${who.replaceAll(' ', '-')}.png`) });
       for (const p of await page.evaluate(untidy)) problems.push(`${who}: ${p}`);
