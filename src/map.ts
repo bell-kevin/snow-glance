@@ -1,0 +1,254 @@
+/** The map: one mark for each camera, snow on top. */
+import * as maplibre from 'maplibre-gl';
+import type { GeoJSONSource, StyleSpecification } from 'maplibre-gl';
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import type { Camera, Look } from './data.ts';
+import { lettersScale } from './lib/letters.ts';
+import { dress } from './mapLook.ts';
+import type { Spot } from './search.ts';
+import { isOld } from './words.ts';
+
+maplibre.setWorkerUrl(workerUrl);
+
+const STYLES = { light: 'https://tiles.openfreemap.org/styles/positron', dark: 'https://tiles.openfreemap.org/styles/dark' };
+/** The lower 48 states. */
+const COUNTRY: [number, number, number, number] = [-124.8, 24.5, -66.9, 49.4];
+const TAP = 16;
+const CREDITS_MS = 6000;
+
+export const COLORS: Record<Look, string> = { snowy: '#4b3ff0', wet: '#0e9fb5', dry: '#d98a1f', unsure: '#8b94a3' };
+/** Each look has a shape of its own too, for people who can't tell these colors apart. */
+const SHAPES: Record<Look, string> = {
+  snowy: 'M12 3.5v17M4.6 7.75l14.8 8.5M19.4 7.75l-14.8 8.5M12 6.9 9.9 4.9M12 6.9l2.1-2M12 17.1l-2.1 2M12 17.1l2.1 2M7.6 9.4l-2.8-.8M7.6 9.4l-.7-2.8M16.4 14.6l2.8.8M16.4 14.6l.7 2.8M7.6 14.6l-2.8.8M7.6 14.6l-.7 2.8M16.4 9.4l2.8-.8M16.4 9.4l.7-2.8',
+  wet: 'M12 4.5c3.4 4 5.2 6.800 5.200 9.200a5.200 5.200 0 0 1-10.400 0C6.800 11.300 8.600 8.500 12 4.500z',
+  dry: 'M12 8.600a3.400 3.400 0 1 0 0 6.800 3.400 3.400 0 0 0 0-6.800z',
+  unsure: 'M9 9.200c.3-1.700 1.500-2.600 3.100-2.600 1.700 0 3 1 3 2.600 0 2.200-3.100 2.300-3.100 4.400M12 17v.1',
+};
+export const shape = (look: Look, size = 22) =>
+  `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true" class="shape shape-${look}"><path d="${SHAPES[look]}"/></svg>`;
+
+const RANK: Record<Look, number> = { unsure: 0, dry: 1, wet: 2, snowy: 3 };
+
+/** The round mark with its shape inside, drawn once for each look. */
+function mark(look: Look, edge: string): ImageData {
+  const size = 72;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const c = canvas.getContext('2d') as CanvasRenderingContext2D;
+  c.beginPath();
+  c.arc(size / 2, size / 2, size / 2 - 3, 0, 7);
+  c.fillStyle = COLORS[look];
+  c.fill();
+  c.lineWidth = 5;
+  c.strokeStyle = edge;
+  c.stroke();
+  c.translate(size * 0.16, size * 0.16);
+  c.scale((size * 0.68) / 24, (size * 0.68) / 24);
+  c.strokeStyle = c.fillStyle = '#fff';
+  c.lineWidth = look === 'snowy' ? 2 : 2.600;
+  c.lineCap = c.lineJoin = 'round';
+  const path = new Path2D(SHAPES[look]);
+  if (look === 'wet' || look === 'dry') c.fill(path);
+  else c.stroke(path);
+  return c.getImageData(0, 0, size, size);
+}
+
+export interface View extends Spot { zoom: number; west: number; east: number; south: number; north: number }
+
+export interface RoadMap {
+  show(cameras: Camera[]): void;
+  select(id: string | null): void;
+  go(spot: Spot, zoom: number): void;
+  me(spot: Spot): void;
+  theme(dark: boolean): void;
+  room(): void;
+  view(): View;
+}
+
+interface Hooks { onPick(id: string | null): void; onMove(): void; onFail(): void }
+
+export function makeMap(holder: HTMLElement, start: (Spot & { zoom: number }) | null, dark: boolean, hooks: Hooks): RoadMap | null {
+  let isDark = dark;
+  let shown: Camera[] = [];
+  let selected: string | null = null;
+  let map: maplibre.Map;
+  try {
+    map = new maplibre.Map({
+      container: holder,
+      style: STYLES[dark ? 'dark' : 'light'],
+      ...(start ? { center: [start.lng, start.lat] as [number, number], zoom: start.zoom } : { bounds: COUNTRY, fitBoundsOptions: { padding: 12 } }),
+      minZoom: 2,
+      maxZoom: 16,
+      attributionControl: { compact: true, customAttribution: '<a href="https://openfreemap.org">OpenFreeMap</a>' },
+      locale: { 'AttributionControl.ToggleAttribution': 'Map credits' },
+      dragRotate: false,
+      pitchWithRotate: false,
+      trackResize: false,
+    });
+  } catch {
+    hooks.onFail();
+    return null;
+  }
+  map.touchZoomRotate.disableRotation();
+
+  const points = () => {
+    const now = Date.now() / 1000;
+    return {
+      type: 'FeatureCollection' as const,
+      features: shown.map((c) => ({
+        type: 'Feature' as const,
+        properties: { id: c.id, look: c.look, rank: RANK[c.look], old: isOld(c.at, now) },
+        geometry: { type: 'Point' as const, coordinates: [c.lng, c.lat] },
+      })),
+    };
+  };
+  const ring = () => {
+    const c = shown.find((s) => s.id === selected);
+    return { type: 'FeatureCollection' as const, features: c ? [{ type: 'Feature' as const, properties: {}, geometry: { type: 'Point' as const, coordinates: [c.lng, c.lat] } }] : [] };
+  };
+
+  let drawn = false;
+  const addLayers = () => {
+    const big = Math.min(1.35, lettersScale());
+    const edge = isDark ? '#10151d' : '#ffffff';
+    for (const look of Object.keys(COLORS) as Look[]) map.addImage(`mark-${look}`, mark(look, edge), { pixelRatio: 3 });
+    map.addSource('cameras', { type: 'geojson', data: points() });
+    map.addSource('selected', { type: 'geojson', data: ring() });
+    const color = ['match', ['get', 'look'], 'snowy', COLORS.snowy, 'wet', COLORS.wet, 'dry', COLORS.dry, COLORS.unsure] as never;
+    const faded = ['case', ['get', 'old'], 0.45, 1] as never;
+    // From far away, plain dots. Closer, marks with a shape.
+    map.addLayer({
+      id: 'dots', type: 'circle', source: 'cameras', maxzoom: 7.5,
+      layout: { 'circle-sort-key': ['get', 'rank'] },
+      paint: {
+        'circle-color': color,
+        'circle-opacity': ['case', ['==', ['get', 'look'], 'unsure'], 0.35, ['get', 'old'], 0.45, 0.95] as never,
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 2, ['match', ['get', 'look'], 'snowy', 2.2, 'unsure', 1, 1.6], 5, ['match', ['get', 'look'], 'snowy', 4, 'unsure', 2, 3], 7.5, ['match', ['get', 'look'], 'snowy', 7, 'unsure', 4, 5.5]] as never,
+        'circle-stroke-color': edge,
+        'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 3, 0, 5, 0.6, 7.5, 1.2],
+      },
+    });
+    map.addLayer({
+      id: 'marks', type: 'symbol', source: 'cameras', minzoom: 7.5,
+      layout: {
+        'icon-image': ['concat', 'mark-', ['get', 'look']],
+        'icon-size': ['interpolate', ['linear'], ['zoom'], 7.5, 0.62 * big, 11, 1.05 * big, 15, 1.3 * big],
+        'icon-allow-overlap': true, 'icon-ignore-placement': true,
+        'symbol-sort-key': ['get', 'rank'],
+      },
+      paint: { 'icon-opacity': faded },
+    });
+    map.addLayer({
+      id: 'selected', type: 'circle', source: 'selected',
+      paint: { 'circle-radius': 19 * big, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-width': 4, 'circle-stroke-color': isDark ? '#ffffff' : '#141a24' },
+    });
+  };
+  map.on('style.load', () => {
+    drawn = true;
+    dress(map, isDark);
+    addLayers();
+  });
+  map.on('error', () => {
+    if (!drawn) hooks.onFail();
+  });
+
+  map.on('click', (e) => {
+    const layers = ['dots', 'marks'].filter((l) => map.getLayer(l));
+    if (!layers.length) return;
+    const { x, y } = e.point;
+    const hits = map.queryRenderedFeatures([[x - TAP, y - TAP], [x + TAP, y + TAP]], { layers });
+    let best: string | null = null;
+    let away = Infinity;
+    for (const hit of hits) {
+      const [lng, lat] = (hit.geometry as { coordinates: [number, number] }).coordinates;
+      const p = map.project([lng, lat]);
+      // Of several under one finger, the closest, and of two in the same spot the one on top.
+      const d = Math.hypot(p.x - x, p.y - y) - Number(hit.properties.rank);
+      if (d < away) [best, away] = [String(hit.properties.id), d];
+    }
+    hooks.onPick(best);
+  });
+  map.on('mousemove', (e) => {
+    const layers = ['dots', 'marks'].filter((l) => map.getLayer(l));
+    map.getCanvas().style.cursor = layers.length && map.queryRenderedFeatures(e.point, { layers }).length ? 'pointer' : '';
+  });
+  map.on('moveend', hooks.onMove);
+
+  // What people look at is the middle of what they can see, not of what lies under the card.
+  const room = () => {
+    const box = holder.getBoundingClientRect();
+    const card = document.getElementById('card')?.getBoundingClientRect();
+    const bar = document.querySelector('.bar')?.getBoundingClientRect();
+    const beside = card && card.width < box.width * 0.6 && card.height > 0 && box.width > box.height;
+    map.setPadding({
+      top: beside ? 0 : Math.round(bar?.height ?? 0),
+      bottom: card && !beside ? Math.min(Math.round(box.height * 0.6), Math.round(box.bottom - card.top)) : 0,
+      left: beside ? Math.round(card.right - box.left) : 0,
+      right: 0,
+    });
+  };
+  room();
+
+  // DuckDuckGo makes the page taller or shorter just as a finger lands on it, and a map that changes its size lets go
+  // of the finger. So it waits until the finger is gone and the map has come to rest.
+  let fingers = 0;
+  let stale = false;
+  const fit = () => {
+    stale = fingers > 0 || map.isMoving();
+    if (stale) return;
+    map.resize();
+    room();
+  };
+  for (const kind of ['touchstart', 'touchend', 'touchcancel'] as const)
+    addEventListener(kind, (e: TouchEvent) => {
+      fingers = e.touches.length;
+      if (fingers === 0) setTimeout(() => stale && fit());
+    }, { passive: true, capture: true });
+  map.on('moveend', () => setTimeout(() => stale && fit()));
+  new ResizeObserver(fit).observe(holder);
+
+  setTimeout(() => {
+    const credits = holder.querySelector('.maplibregl-ctrl-attrib');
+    credits?.classList.remove('maplibregl-compact-show');
+    credits?.removeAttribute('open');
+  }, CREDITS_MS);
+
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let person: maplibre.Marker | null = null;
+  return {
+    show(cameras) {
+      shown = cameras;
+      (map.getSource('cameras') as GeoJSONSource | undefined)?.setData(points());
+      (map.getSource('selected') as GeoJSONSource | undefined)?.setData(ring());
+    },
+    select(id) {
+      selected = id;
+      (map.getSource('selected') as GeoJSONSource | undefined)?.setData(ring());
+    },
+    go: ({ lat, lng }, zoom) => void map.easeTo({ center: [lng, lat], zoom, duration: still() ? 0 : 700 }),
+    me({ lat, lng }) {
+      if (!person) {
+        const dot = document.createElement('div');
+        dot.className = 'me';
+        person = new maplibre.Marker({ element: dot }).setLngLat([lng, lat]).addTo(map);
+      }
+      person.setLngLat([lng, lat]);
+    },
+    theme(next) {
+      if (next === isDark) return;
+      isDark = next;
+      map.setStyle(STYLES[next ? 'dark' : 'light'] as string | StyleSpecification, { diff: false });
+    },
+    room,
+    view() {
+      // The part of the map that nothing covers.
+      const box = holder.getBoundingClientRect();
+      const p = map.getPadding();
+      const a = map.unproject([p.left ?? 0, p.top ?? 0]);
+      const b = map.unproject([box.width - (p.right ?? 0), box.height - (p.bottom ?? 0)]);
+      const { lat, lng } = map.getCenter();
+      return { lat, lng, zoom: map.getZoom(), west: a.lng, north: a.lat, east: b.lng, south: b.lat };
+    },
+  };
+}

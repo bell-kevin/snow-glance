@@ -1,0 +1,15 @@
+{
+  "name": "Snow Glance",
+  "short_name": "Snow Glance",
+  "description": "Which roads look snowy, wet or dry right now, from public road cameras.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#dfe7ee",
+  "theme_color": "#4b3ff0",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

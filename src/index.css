@@ -1,0 +1,165 @@
+/* Snow Glance: the map has the whole screen, and one card says what's on it. */
+:root {
+  color-scheme: light;
+  --paper: #ffffff;
+  --ink: #141a24;
+  --soft: #545e6e;
+  --line: #dbe2ea;
+  --press: #edf1f6;
+  --snowy: #4b3ff0;
+  --wet: #0b7f92;
+  --dry: #a96206;
+  --unsure: #5f6877;
+  --act: #4b3ff0;
+  --act-text: #ffffff;
+  --warn: #8a3b00;
+  --warn-back: #fff1e0;
+  --edge: rgb(20 26 36 / 0.1);
+  --shade: rgb(20 26 36 / 0.18);
+  /* What the phone or a sliding address bar covers at the bottom (src/lib/room.ts). */
+  --low: max(env(safe-area-inset-bottom), env(safe-area-inset-top));
+  font-family: 'Figtree Variable', system-ui, sans-serif;
+  line-height: 1.4;
+  color: var(--ink);
+  background: #dfe7ee;
+  -webkit-text-size-adjust: 100%;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --paper: #171d27; --ink: #f0f3f8; --soft: #aab4c3; --line: #2c3543; --press: #252d3a;
+    --snowy: #a9a2ff; --wet: #5fd0e2; --dry: #f0b25a; --unsure: #aab4c3;
+    --act: #8b82ff; --act-text: #0d0b2b; --warn: #ffc78f; --warn-back: #3a2a18;
+    --edge: #364152; --shade: rgb(0 0 0 / 0.5);
+    background: #10151d;
+  }
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #171d27; --ink: #f0f3f8; --soft: #aab4c3; --line: #2c3543; --press: #252d3a;
+  --snowy: #a9a2ff; --wet: #5fd0e2; --dry: #f0b25a; --unsure: #aab4c3;
+  --act: #8b82ff; --act-text: #0d0b2b; --warn: #ffc78f; --warn-back: #3a2a18;
+  --edge: #364152; --shade: rgb(0 0 0 / 0.5);
+  background: #10151d;
+}
+html.web-view { --low: max(4.5rem, env(safe-area-inset-top)); }
+html.page-fits { --low: max(0px, env(safe-area-inset-bottom) - var(--spare, 0px)); }
+
+* { box-sizing: border-box; }
+body { margin: 0; height: 100vh; height: 100dvh; overflow: hidden; position: relative; }
+h1, h2, p, ul, fieldset { margin: 0; padding: 0; border: 0; }
+ul { list-style: none; }
+button, input { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+a { color: inherit; text-underline-offset: 0.2em; }
+svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+:focus-visible { outline: 3px solid var(--act); outline-offset: 2px; }
+.text-probe { position: absolute; visibility: hidden; font-size: 1rem; line-height: 1; }
+[hidden] { display: none !important; }
+
+#map, #map.maplibregl-map { position: absolute; inset: 0; isolation: isolate; background: #dfe7ee; }
+:root[data-theme='dark'] #map { background: #20252e; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) #map { background: #20252e; } }
+.maplibregl-ctrl-bottom-right { top: 4.2rem; bottom: auto; }
+.me { width: 18px; height: 18px; border-radius: 50%; background: #1f6feb; border: 3px solid #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25); }
+.no-map #map { display: none; }
+
+/* Search and the two buttons */
+.bar { position: absolute; z-index: 3; inset: 0 0 auto; display: flex; gap: 0.5rem; padding: 0.6rem; pointer-events: none; }
+.bar > * { pointer-events: auto; }
+.search { position: relative; flex: 1 1 0; min-width: 0; max-width: 26rem; }
+.search-box { display: flex; align-items: center; gap: 0.55rem; min-height: 3rem; padding: 0 0.9rem; border-radius: 1.5rem; background: var(--paper); color: var(--soft); cursor: text; }
+.search-box, .bar .round { box-shadow: 0 0 0 1px var(--edge), 0 0.15rem 0.7rem var(--shade); }
+.search-box:focus-within { outline: 3px solid var(--act); }
+.search-box input { flex: 1; width: 0; min-width: 0; padding: 0.5rem 0; border: 0; outline: 0; background: none; color: var(--ink); font-size: 1.0625rem; text-overflow: ellipsis; }
+.search-box input::placeholder { color: var(--soft); opacity: 1; }
+.search-box input::-webkit-search-cancel-button { display: none; }
+.round { flex: none; display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; background: var(--paper); }
+.round:active { background: var(--press); }
+.busy svg { animation: wait 0.9s infinite alternate; }
+@keyframes wait { to { opacity: 0.25; } }
+.results { position: absolute; inset: calc(100% + 0.4rem) 0 auto; padding: 0.35rem; border-radius: 1.1rem; background: var(--paper); box-shadow: 0 0 0 1px var(--edge), 0 0.5rem 2rem var(--shade); }
+.results li { padding: 0.75rem 0.9rem; border-radius: 0.8rem; font-weight: 600; cursor: pointer; }
+.results li[aria-selected='true'], .results li[role]:hover { background: var(--press); }
+.results li.note { font-weight: 400; cursor: default; }
+
+/* The card */
+.card {
+  position: absolute; z-index: 2; inset: auto 0.6rem calc(0.6rem + var(--low)); max-width: 30rem; max-height: calc(100% - 5rem - var(--low)); margin: 0 auto;
+  display: flex; flex-direction: column; gap: 0.6rem; padding: 0.9rem; overflow-y: auto; overscroll-behavior: contain;
+  border-radius: 1.5rem; background: var(--paper); box-shadow: 0 0 0 1px var(--edge), 0 0.3rem 1.5rem var(--shade);
+}
+.card-open { overflow: hidden; max-height: 68%; }
+h1 { font-size: 1.25rem; line-height: 1.2; font-weight: 750; letter-spacing: -0.01em; text-wrap: balance; }
+.note { font-size: 0.8125rem; line-height: 1.4; color: var(--soft); }
+.chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.chip { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem; min-height: 2.6rem; padding: 0.25rem 0.6rem; border-radius: 1.3rem; background: var(--press); font-size: 0.9375rem; font-weight: 600; white-space: nowrap; }
+.chip b { font-weight: 750; font-variant-numeric: tabular-nums; }
+.chip[aria-pressed='false'] { background: none; box-shadow: inset 0 0 0 1.5px var(--line); color: var(--soft); }
+.chip[aria-pressed='false'] span { text-decoration: line-through; }
+.chip[aria-pressed='false'] .shape { opacity: 0.45; }
+.shape-snowy { color: var(--snowy); }
+.shape-wet { color: var(--wet); fill: currentColor; }
+.shape-dry { color: var(--dry); fill: currentColor; }
+.shape-unsure { color: var(--unsure); }
+.foot { display: flex; align-items: center; gap: 0.8rem; }
+.foot .note { flex: 1; }
+.quiet { flex: none; min-height: 2.6rem; padding: 0 1rem; border-radius: 1.3rem; box-shadow: inset 0 0 0 1.5px var(--line); font-weight: 700; }
+.quiet:active, .chip:active { background: var(--line); }
+
+.list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -0.4rem; }
+.row { display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 3.4rem; padding: 0.45rem 0.4rem; text-align: left; border-radius: 0.9rem; }
+.row:active, .row:hover { background: var(--press); }
+.row-text { min-width: 0; display: grid; }
+.row-text b { font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; }
+.row-text span { font-size: 0.875rem; color: var(--soft); }
+.badge { flex: none; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; }
+.badge .shape { color: #fff; }
+.badge-snowy { background: #4b3ff0; }
+.badge-wet { background: #0e9fb5; }
+.badge-dry { background: #d98a1f; }
+.badge-unsure { background: #6f7887; }
+.badge-big { width: 3.1rem; height: 3.1rem; }
+
+/* One camera */
+.camera-top { display: flex; align-items: center; gap: 0.75rem; }
+.camera-top > div { flex: 1; min-width: 0; }
+.camera-top p { color: var(--soft); overflow-wrap: anywhere; line-height: 1.3; }
+.camera-top .round { align-self: start; margin: -0.25rem -0.35rem 0 0; width: 2.75rem; height: 2.75rem; }
+.picture { display: block; border-radius: 0.9rem; overflow: hidden; background: var(--press); }
+.picture img { display: block; width: 100%; max-height: 32svh; object-fit: contain; }
+.warn { padding: 0.65rem 0.85rem; border-radius: 0.9rem; background: var(--warn-back); color: var(--warn); }
+.two { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.big { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; min-height: 2.9rem; padding: 0.4rem 1.1rem; border-radius: 1.45rem; background: var(--act); color: var(--act-text); font-weight: 700; text-decoration: none; text-align: center; }
+.big-plain { background: var(--press); color: var(--ink); }
+.big:active { opacity: 0.8; }
+
+/* How it works */
+.sheet { width: 100%; max-width: 32rem; max-height: 92svh; margin: auto auto 0; padding: 1.1rem 1.1rem calc(1.3rem + var(--low)); border: 0; border-radius: 1.5rem 1.5rem 0 0; background: var(--paper); color: var(--ink); overflow-y: auto; overscroll-behavior: contain; }
+.sheet[open] { display: grid; gap: 0.9rem; }
+.sheet::backdrop { background: rgb(10 14 22 / 0.5); }
+.sheet-top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.sheet h2 { font-size: 1.375rem; line-height: 1.2; font-weight: 750; }
+.key { display: grid; gap: 0.5rem; }
+.key li { display: flex; gap: 0.7rem; }
+.themes { display: flex; flex-wrap: wrap; gap: 0.25rem; padding: 0.25rem; border-radius: 1.5rem; background: var(--press); min-width: 0; }
+.themes legend { padding: 0 0 0.35rem; font-weight: 700; }
+.themes label { flex: 1 1 auto; position: relative; }
+.themes input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.themes span { display: grid; place-items: center; min-height: 2.6rem; padding: 0 0.8rem; border-radius: 1.3rem; font-weight: 650; }
+.themes input:checked + span { background: var(--paper); box-shadow: 0 1px 4px var(--shade); }
+.themes input:focus-visible + span { outline: 3px solid var(--act); }
+
+/* Held sideways, or on a wide screen: the card stands at the side, and the map keeps its height. */
+@media (orientation: landscape) and (min-width: 36rem) {
+  .bar { right: auto; width: min(23rem, 46vw); }
+  .card { inset: 4.3rem auto auto 0.6rem; margin: 0; width: calc(min(23rem, 46vw) - 1.2rem); max-width: none; max-height: calc(100% - 4.9rem - var(--low)); }
+  .card-open { max-height: calc(100% - 4.9rem - var(--low)); }
+  .maplibregl-ctrl-bottom-right { top: auto; bottom: 0; }
+  .sheet { margin: auto; border-radius: 1.5rem; }
+}
+@media (orientation: landscape) and (max-height: 30rem) {
+  h1 { font-size: 1.125rem; }
+  .card { gap: 0.5rem; padding: 0.75rem; }
+}
+.no-map .card { inset: 4.3rem 0.6rem 0.6rem; max-height: none; }

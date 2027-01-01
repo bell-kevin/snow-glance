@@ -1,0 +1,30 @@
+{
+  "name": "snow-glance",
+  "private": true,
+  "homepage": "https://bell-kevin.github.io/snow-glance/",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "version": "1.0.0",
+  "description": "Snow Glance, a free live map of snowy, wet and dry roads, read from public road cameras.",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.ts",
+    "test:phones": "node tests/browser/phones.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/figtree": "^6.0.1",
+    "maplibre-gl": "^6.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "axe-core": "^4.14.1",
+    "playwright": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

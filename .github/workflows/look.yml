@@ -1,0 +1,22 @@
+name: Look at the page on phones
+on:
+  push:
+    branches: [work]
+permissions:
+  contents: write
+jobs:
+  phones:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npm test && npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/browser/phones.mjs
+      - if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cd test-results && git init -q -b pictures && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "Pictures of the page, with made-up cameras" && git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" pictures
