@@ -92,7 +92,7 @@ function drawSummary() {
     ${listed ? `<ul class="list">${list.map(({ c }) => row(c, mapless ? spot : me)).join('') || `<li class="note">Nothing here. ${mapless ? 'Try another town' : 'Move the map'} or turn on more of the buttons above.</li>`}</ul>` : ''}
     <div class="foot">
       <p class="note">${listed ? `Updated ${ago(roads.made, now())}.` : `Updated ${ago(roads.made, now())}. A computer’s guess, so look before you drive.`}</p>
-      ${here.length && !mapless ? `<button type="button" class="quiet" data-do="list" aria-expanded="${listed}">${listed ? 'Hide list' : 'List'}</button>` : ''}
+      ${(here.length || listed) && !mapless ? `<button type="button" class="quiet" data-do="list" aria-expanded="${listed}">${listed ? 'Hide list' : 'List'}</button>` : ''}
     </div>`;
 }
 

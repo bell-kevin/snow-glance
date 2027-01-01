@@ -98,7 +98,8 @@ svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-line
   display: flex; flex-direction: column; gap: 0.6rem; padding: 0.9rem; overflow-y: auto; overscroll-behavior: contain;
   border-radius: 1.5rem; background: var(--paper); box-shadow: 0 0 0 1px var(--edge), 0 0.3rem 1.5rem var(--shade);
 }
-.card-open { overflow: hidden; max-height: 68%; }
+/* Always as tall, however short the list: what's in view hangs on the card's height, and the list on what's in view. */
+.card-open { overflow: hidden; height: 68%; max-height: none; }
 .card-camera { max-height: calc(100% - var(--bar) - var(--ring) - 0.6rem - var(--low)); }
 h1 { font-size: 1.25rem; line-height: 1.2; font-weight: 750; letter-spacing: -0.01em; text-wrap: balance; }
 .note { font-size: 0.8125rem; line-height: 1.4; color: var(--soft); }
@@ -187,7 +188,7 @@ h1 { font-size: 1.25rem; line-height: 1.2; font-weight: 750; letter-spacing: -0.
 @media (orientation: landscape) and (min-width: 36rem) {
   .bar { right: auto; width: var(--side); }
   .card { inset: max(4.3rem, var(--bar) + 0.3rem) auto auto 0.6rem; margin: 0; width: calc(var(--side) - 1.2rem); max-width: none; }
-  .card, .card-open, .card-camera { max-height: calc(100% - max(4.3rem, var(--bar) + 0.3rem) - 0.6rem - var(--low)); }
+  .card, .card-open, .card-camera { height: auto; max-height: calc(100% - max(4.3rem, var(--bar) + 0.3rem) - 0.6rem - var(--low)); }
   /* The button and the words stand on the left, like the card on the map, and the picture gets the room beside them. */
   .photo[open] { --words: min(20rem, 38vw); display: grid; grid-template: auto 1fr / var(--words) 1fr; column-gap: 0.9rem; }
   .photo-back { justify-self: start; }
@@ -213,4 +214,4 @@ h1 { font-size: 1.25rem; line-height: 1.2; font-weight: 750; letter-spacing: -0.
   .chip, .quiet { min-height: 2.5rem; }
   .note { line-height: 1.25; }
 }
-.no-map .card { inset: max(4.3rem, var(--bar) + 0.3rem) 0.6rem 0.6rem; max-height: none; }
+.no-map .card { inset: max(4.3rem, var(--bar) + 0.3rem) 0.6rem 0.6rem; height: auto; max-height: none; }
