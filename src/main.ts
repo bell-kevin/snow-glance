@@ -63,7 +63,7 @@ function inView(): Camera[] {
 const row = (c: Camera, middle: Spot | null) => `
   <li><button type="button" class="row" data-pick="${safe(c.id)}">
     <span class="badge badge-${c.look}">${shape(c.look, 20)}</span>
-    <span class="row-text"><b>${safe(c.place)}</b><span>${headline(c)} · ${ago(c.at, now())}${middle ? ` · ${milesText(miles(middle, c))}` : ''}</span></span>
+    <span class="row-text"><b>${safe(c.place)}</b><span>${headline(c)} · ${ago(c.at, now())}${middle ? ` · ${milesText(miles(middle, c)).replace(' ', '\u00a0')}` : ''}</span></span>
   </button></li>`;
 const milesText = (m: number) => `${m < 9.95 ? m.toFixed(1) : Math.round(m).toLocaleString('en-US')} mi`;
 
@@ -94,13 +94,20 @@ function drawSummary() {
     </div>`;
 }
 
+const guessed = (c: Camera) => `The guess is from a picture at ${new Date(c.at * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}, ${ago(c.at, now())}.`;
+const credit = (c: Camera) => safe(c.owner.credit ?? `Camera: ${c.owner.name}`);
+const picture = (c: Camera) => `<img src="${safe(c.link)}" alt="The newest picture from this camera" referrerpolicy="no-referrer" />`;
+
 function drawCamera(c: Camera) {
-  const taken = new Date(c.at * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   const old = isOld(c.at, now());
   const roadsLink = c.owner.roads ? `<a class="big" href="${safe(c.owner.roads)}" target="_blank" rel="noopener">${safe(c.owner.state)} road report</a>` : '';
-  // A picture that's shown right here is its own link.
-  const picture = c.owner.show === 'picture' && c.link ? ''
-    : c.owner.show === 'link' && c.link ? `<a class="big big-plain" href="${safe(c.link)}" target="_blank" rel="noopener">See the picture</a>`
+  const shown = c.owner.show === 'picture' && c.link;
+  // A page of theirs has no way back of its own, so it opens in this tab, where the phone's Back button returns here.
+  // A browser won't show a picture without https inside a page that has it.
+  const away = c.link && (c.owner.show === 'page' || c.link.startsWith('http:'));
+  const see = shown ? ''
+    : away ? `<a class="big big-plain" href="${safe(c.link)}" rel="noopener">See the picture</a>`
+    : c.owner.show === 'link' && c.link ? '<button type="button" class="big big-plain" data-do="photo">See the picture</button>'
     : `<a class="big big-plain" href="${safe(c.owner.link)}" target="_blank" rel="noopener">Open their camera map</a>`;
   card.classList.remove('card-open');
   card.innerHTML = `
@@ -109,14 +116,14 @@ function drawCamera(c: Camera) {
       <div><h1>${headline(c)}</h1><p>${safe(c.place)}</p></div>
       <button type="button" class="round" data-do="close" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
     </div>
-    ${c.owner.show === 'picture' && c.link ? `<a class="picture" href="${safe(c.link)}" target="_blank" rel="noopener"><img src="${safe(c.link)}" alt="The newest picture from this camera" referrerpolicy="no-referrer" /></a>` : ''}
-    <p class="${old ? 'warn' : ''}">Picture from ${taken}, ${ago(c.at, now())}.${old ? ' The road may have changed since.' : ''} ${caution(c)}</p>
-    <div class="two">${picture}${roadsLink}</div>
-    <p class="note">${safe(c.owner.credit ?? `Camera: ${c.owner.name}`)}. A computer’s guess from one picture. It can be wrong.</p>`;
+    ${shown ? `<button type="button" class="picture" data-do="photo">${picture(c)}</button>` : ''}
+    <p class="${old ? 'warn' : ''}">${shown ? '<span class="newest">That’s their newest picture. </span>' : ''}${guessed(c)}${old ? ' The road may have changed since.' : ''} ${caution(c)}</p>
+    <div class="two">${see}${roadsLink}</div>
+    <p class="note">${away ? 'The picture opens on a page of its own. Your phone’s Back button brings you back here. ' : ''}${credit(c)}. A computer’s guess from one picture. It can be wrong.</p>`;
   card.scrollTop = 0;
   const img = card.querySelector('img');
   // A picture that won't load leaves no hole, and one that did changes how much of the map is free.
-  img?.addEventListener('error', () => { img.parentElement?.remove(); map?.room(); });
+  img?.addEventListener('error', () => { img.parentElement?.remove(); card.querySelector('.newest')?.remove(); map?.room(); });
   img?.addEventListener('load', () => map?.room());
 }
 
@@ -129,6 +136,8 @@ function draw() {
 
 function pick(id: string | null, go = false) {
   selected = id;
+  // So the same camera is open again for someone who comes back from another page.
+  history.replaceState(id ? { camera: id } : null, '');
   map?.select(id);
   draw();
   const c = roads?.cameras.find((r) => r.id === id);
@@ -149,12 +158,59 @@ card.addEventListener('click', (e) => {
     card.querySelector<HTMLElement>(`[data-look="${look}"]`)?.focus();
   } else if (id) pick(id, true);
   else if (what === 'close') pick(null);
+  else if (what === 'photo') {
+    history.pushState({ camera: selected, photo: true }, '');
+    drawPhoto();
+  }
   else if (what === 'list') {
     listed = !listed;
     draw();
-    card.querySelector<HTMLElement>('[data-do="list"]')?.focus();
+    card.scrollTop = 0;
+    card.querySelector<HTMLElement>('[data-do="list"]')?.focus({ preventScroll: true });
   } else if (what === 'again') void load();
 });
+
+/* The picture, over the whole screen. It's a step of its own in the browser's history, so the phone's Back button
+   closes it the same way the button on it does. */
+const photo = $<HTMLDialogElement>('photo');
+function drawPhoto() {
+  const { camera, photo: open } = (history.state ?? {}) as { camera?: string; photo?: boolean };
+  const c = open ? roads?.cameras.find((r) => r.id === camera) : undefined;
+  if (!c) {
+    photo.close();
+    return;
+  }
+  photo.innerHTML = `
+    <button type="button" class="big photo-back" data-do="back"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6" /></svg>Back to the map</button>
+    <div class="photo-box"><p>Getting their newest picture…</p>${picture(c)}</div>
+    <div class="photo-text"><h2 id="photo-title">${safe(c.place)}</h2>
+      <p>${headline(c)}. ${guessed(c)} This one may be newer.</p>
+      <p class="note">${credit(c)}</p></div>`;
+  const [box, say, img] = ['.photo-box', '.photo-box p', 'img'].map((s) => photo.querySelector(s)) as [HTMLElement, HTMLElement, HTMLImageElement];
+  // The box takes the picture's own shape, which is known as soon as its first bytes are in.
+  photo.classList.add('photo-wait');
+  const since = Date.now();
+  const look = () => {
+    if (img.naturalWidth) {
+      box.style.setProperty('--shape', String(img.naturalWidth / img.naturalHeight));
+      say.remove();
+    } else if (img.isConnected) setTimeout(look, 50);
+    if (img.naturalWidth || Date.now() - since > 4000) photo.classList.remove('photo-wait');
+  };
+  look();
+  img.addEventListener('load', look);
+  img.addEventListener('error', () => {
+    photo.classList.remove('photo-wait');
+    box.classList.add('photo-none');
+    img.remove();
+    say.innerHTML = `Their picture won’t load here. <a href="${safe(c.link)}" rel="noopener">Try it on its own page</a>`;
+  });
+  if (!photo.open) photo.showModal();
+}
+photo.addEventListener('click', (e) => (e.target as HTMLElement).closest('[data-do="back"]') && photo.close());
+// However it was closed, its step in the history goes too.
+photo.addEventListener('close', () => history.state?.photo && history.back());
+addEventListener('popstate', drawPhoto);
 
 async function load() {
   trouble = '';
@@ -165,6 +221,12 @@ async function load() {
     map?.show(visible());
   } catch {
     if (!roads) trouble = navigator.onLine === false ? 'No internet right now' : 'The results won’t load right now';
+  }
+  const before = history.state as { camera?: string; photo?: boolean } | null;
+  if (first && roads && before?.camera && !selected) {
+    selected = before.camera;
+    map?.select(selected);
+    if (before.photo) drawPhoto();
   }
   // Nothing moves away from under someone reading the list.
   if (first || !listed || selected) draw();

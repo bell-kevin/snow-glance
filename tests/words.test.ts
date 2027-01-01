@@ -36,8 +36,9 @@ test('wet or dry near freezing comes with a word about ice', () => {
 test('times and old pictures', () => {
   assert.equal(ago(1000, 1030), 'just now');
   assert.equal(ago(0, 45 * 60), '45 min ago');
-  assert.equal(ago(0, 3600), '1 hour ago');
-  assert.equal(ago(0, 5 * 3600), '5 hours ago');
+  assert.equal(ago(0, 3600), '1 hr ago');
+  assert.equal(ago(0, 93 * 60), '1 hr 33 min ago');
+  assert.equal(ago(0, 5 * 3600), '5 hr ago');
   assert.equal(isOld(0, 3600), false);
   assert.equal(isOld(0, 3 * 3600), true);
 });

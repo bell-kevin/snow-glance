@@ -18,6 +18,10 @@
   --shade: rgb(20 26 36 / 0.18);
   /* What the phone or a sliding address bar covers at the bottom (src/lib/room.ts). */
   --low: max(env(safe-area-inset-bottom), env(safe-area-inset-top));
+  /* Where the search box ends, which is lower with large letters (src/lib/letters.ts). */
+  --bar: max(3.6rem, 1.6rem + 1.5rem * var(--letters, 1));
+  /* How wide the card stands beside the map on a phone held sideways. */
+  --side: min(max(23rem, 17rem * var(--letters, 1)), 50vw);
   font-family: 'Figtree Variable', system-ui, sans-serif;
   line-height: 1.4;
   color: var(--ink);
@@ -60,7 +64,7 @@ svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-line
 #map, #map.maplibregl-map { position: absolute; inset: 0; isolation: isolate; background: #dfe7ee; }
 :root[data-theme='dark'] #map { background: #20252e; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) #map { background: #20252e; } }
-.maplibregl-ctrl-bottom-right { top: 4.2rem; bottom: auto; }
+.maplibregl-ctrl-bottom-right { top: max(4.2rem, var(--bar) + 0.2rem); bottom: auto; }
 #map .maplibregl-ctrl-attrib.maplibregl-compact, #map .maplibregl-ctrl-attrib.maplibregl-compact-show { background: var(--paper); color: var(--ink); }
 #map .maplibregl-ctrl-attrib a { color: inherit; }
 :root[data-dark] .maplibregl-ctrl-attrib-button { filter: invert(1); }
@@ -88,7 +92,7 @@ svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-line
 
 /* The card */
 .card {
-  position: absolute; z-index: 2; inset: auto 0.6rem calc(0.6rem + var(--low)); max-width: 30rem; max-height: calc(100% - 5rem - var(--low)); margin: 0 auto;
+  position: absolute; z-index: 2; inset: auto 0.6rem calc(0.6rem + var(--low)); max-width: 30rem; max-height: calc(100% - max(5rem, var(--bar) + 1rem) - var(--low)); margin: 0 auto;
   display: flex; flex-direction: column; gap: 0.6rem; padding: 0.9rem; overflow-y: auto; overscroll-behavior: contain;
   border-radius: 1.5rem; background: var(--paper); box-shadow: 0 0 0 1px var(--edge), 0 0.3rem 1.5rem var(--shade);
 }
@@ -96,9 +100,9 @@ svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-line
 h1 { font-size: 1.25rem; line-height: 1.2; font-weight: 750; letter-spacing: -0.01em; text-wrap: balance; }
 .note { font-size: 0.8125rem; line-height: 1.4; color: var(--soft); }
 .card > * { flex-shrink: 0; }
-/* Two and two, so nothing jumps when a number gets longer. */
-.chips { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
-.chip { min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem; min-height: 2.6rem; padding: 0.25rem 0.6rem; border-radius: 1.3rem; background: var(--press); font-size: 0.9375rem; font-weight: 600; white-space: nowrap; }
+/* Two and two. The side with the longer words gets more room, and where that isn't enough, a number goes under its word. */
+.chips { display: grid; grid-template-columns: auto auto; gap: 0.4rem; }
+.chip { min-width: 0; display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 0.3rem; min-height: 2.6rem; padding: 0.3rem 0.45rem; line-height: 1.2; border-radius: 1.3rem; background: var(--press); font-size: 0.9375rem; font-weight: 600; white-space: nowrap; }
 .chip b { font-weight: 750; font-variant-numeric: tabular-nums; }
 .chip[aria-pressed='false'] { background: none; box-shadow: inset 0 0 0 1.5px var(--line); color: var(--soft); }
 .chip[aria-pressed='false'] span { text-decoration: line-through; }
@@ -132,13 +136,29 @@ h1 { font-size: 1.25rem; line-height: 1.2; font-weight: 750; letter-spacing: -0.
 .camera-top > div { flex: 1; min-width: 0; }
 .camera-top p { color: var(--soft); overflow-wrap: anywhere; line-height: 1.3; }
 .camera-top .round { align-self: start; margin: -0.25rem -0.35rem 0 0; width: 2.75rem; height: 2.75rem; }
-.picture { display: block; border-radius: 0.9rem; overflow: hidden; background: var(--press); }
+.picture { display: block; width: 100%; border-radius: 0.9rem; overflow: hidden; background: var(--press); }
 .picture img { display: block; width: 100%; max-height: 25svh; object-fit: contain; }
 .warn { padding: 0.65rem 0.85rem; border-radius: 0.9rem; background: var(--warn-back); color: var(--warn); }
 .two { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .big { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; min-height: 2.9rem; padding: 0.4rem 1.1rem; border-radius: 1.45rem; background: var(--act); color: var(--act-text); font-weight: 700; text-decoration: none; text-align: center; }
 .big-plain { background: var(--press); color: var(--ink); }
 .big:active { opacity: 0.8; }
+
+/* The picture, over the whole screen */
+.photo { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0.6rem 0.6rem calc(0.9rem + var(--low)); border: 0; background: var(--paper); color: var(--ink); overflow-y: auto; }
+.photo[open] { display: flex; flex-direction: column; gap: 0.7rem; }
+.photo-back { flex: none; align-self: start; gap: 0.5rem; padding-right: 1.3rem; }
+/* As wide as the screen and as high as the picture's own shape makes it (src/main.ts). A tall one gets narrower
+   instead, so that the words under it stay in sight. */
+.photo-box { --shape: 1.5; position: relative; flex: 0 1 auto; min-height: min(12rem, (100vw - 1.2rem) / var(--shape)); aspect-ratio: var(--shape); display: flex; justify-content: center; }
+.photo-box p { position: absolute; inset: 0; display: grid; place-content: center; padding: 1rem; color: var(--soft); text-align: center; }
+.photo-box img { height: 100%; max-width: 100%; aspect-ratio: var(--shape); border-radius: 0.9rem; }
+.photo-none { aspect-ratio: auto; min-height: 0; }
+.photo-none p { position: static; }
+/* The words wait for the picture's shape, so nothing moves once it's there. */
+.photo-text { flex: none; display: grid; gap: 0.3rem; padding: 0 0.3rem; }
+.photo-wait .photo-text { visibility: hidden; }
+.photo-text h2 { font-size: 1.125rem; line-height: 1.25; font-weight: 750; overflow-wrap: anywhere; }
 
 /* How it works */
 .sheet { width: 100%; max-width: 32rem; max-height: 92svh; margin: auto auto 0; padding: 1.1rem 1.1rem calc(1.3rem + var(--low)); border: 0; border-radius: 1.5rem 1.5rem 0 0; background: var(--paper); color: var(--ink); overflow-y: auto; overscroll-behavior: contain; }
@@ -158,9 +178,14 @@ h1 { font-size: 1.25rem; line-height: 1.2; font-weight: 750; letter-spacing: -0.
 
 /* Held sideways, or on a wide screen: the card stands at the side, and the map keeps its height. */
 @media (orientation: landscape) and (min-width: 36rem) {
-  .bar { right: auto; width: min(23rem, 46vw); }
-  .card { inset: 4.3rem auto auto 0.6rem; margin: 0; width: calc(min(23rem, 46vw) - 1.2rem); max-width: none; max-height: calc(100% - 4.9rem - var(--low)); }
-  .card-open { max-height: calc(100% - 4.9rem - var(--low)); }
+  .bar { right: auto; width: var(--side); }
+  .card { inset: max(4.3rem, var(--bar) + 0.3rem) auto auto 0.6rem; margin: 0; width: calc(var(--side) - 1.2rem); max-width: none; }
+  .card, .card-open { max-height: calc(100% - max(4.3rem, var(--bar) + 0.3rem) - 0.6rem - var(--low)); }
+  /* The button and the words stand on the left, like the card on the map, and the picture gets the room beside them. */
+  .photo[open] { --words: min(20rem, 38vw); display: grid; grid-template: auto 1fr / var(--words) 1fr; column-gap: 0.9rem; }
+  .photo-back { justify-self: start; }
+  .photo-box { grid-area: 1 / 2 / 3 / 3; position: sticky; top: 0; align-self: start; min-height: 0; width: min(100%, (100svh - 1.5rem - var(--low)) * var(--shape)); }
+  .photo-text { align-content: start; }
   .maplibregl-ctrl-bottom-right { top: auto; bottom: 0; }
   .sheet { margin: auto; border-radius: 1.5rem; }
 }
@@ -168,11 +193,17 @@ h1 { font-size: 1.25rem; line-height: 1.2; font-weight: 750; letter-spacing: -0.
   h1 { font-size: 1.125rem; }
   .card { gap: 0.5rem; padding: 0.75rem; }
   .picture img { max-height: 30svh; }
+  .chip { padding-block: 0.1rem; }
+  /* Too low for a list with a scroll of its own: the whole card scrolls, and the way to close it stays in sight. */
+  .card-open { overflow-y: auto; }
+  .card-open > .list { flex: none; overflow: visible; }
+  .card-open > .foot { position: sticky; bottom: -0.75rem; margin: 0 -0.75rem -0.75rem; padding: 0.4rem 0.75rem 0.6rem; background: var(--paper); box-shadow: 0 0.2rem var(--paper); }
 }
 @media (orientation: landscape) and (max-height: 22rem) {
   h1 { font-size: 1rem; }
-  .card { gap: 0.3rem; padding: 0.55rem; max-height: calc(100% - 4.5rem - var(--low)); }
+  .card { gap: 0.3rem; padding: 0.55rem; }
+  .card-open > .foot { bottom: -0.55rem; margin: 0 -0.55rem -0.55rem; padding: 0.3rem 0.55rem 0.5rem; }
   .chip, .quiet { min-height: 2.5rem; }
   .note { line-height: 1.25; }
 }
-.no-map .card { inset: 4.3rem 0.6rem 0.6rem; max-height: none; }
+.no-map .card { inset: max(4.3rem, var(--bar) + 0.3rem) 0.6rem 0.6rem; max-height: none; }

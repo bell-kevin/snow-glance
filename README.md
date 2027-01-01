@@ -2,9 +2,17 @@
 
 Open it here: <https://bell-kevin.github.io/snow-glance/>
 
-A free live map of snowy roads. States put thousands of cameras along their roads and share the pictures with everyone. About once an hour, this project looks at a new picture from each one and marks the road **snowy**, **wet**, **dry** or **can't tell**. It runs in the browser on any phone, tablet or computer. There's nothing to install, no sign-in, no ads and no tracking, and it's free and open source.
+A free live map of snowy roads. States put thousands of cameras along their roads and share the pictures with everyone. Every one to three hours, this project looks at a new picture from each one and marks the road **snowy**, **wet**, **dry** or **can't tell**. It runs in the browser on any phone, tablet or computer. There's nothing to install, no sign-in, no ads and no tracking, and it's free and open source.
 
 > **It's a computer's guess from a picture, and it can be wrong. Never rely on it for your safety.** It sees one spot, not the whole road, and a picture can't show black ice. Check your state's road report before you go. Each camera on the map links to it.
+
+| The whole country | Montana, as a list | Colorado, in dark colors |
+| --- | --- | --- |
+| ![The map on a phone: 103 of 19,343 cameras look snowy](docs/pictures/country.webp) | ![The list on a phone, with the snowy roads first](docs/pictures/list.webp) | ![The map on a phone in dark colors](docs/pictures/dark.webp) |
+
+![The map on a phone held sideways](docs/pictures/sideways.webp)
+
+The live site in the night of January 1, 2027.
 
 ## How to use it
 
@@ -16,23 +24,24 @@ A mark fades once its picture is two hours old, and after eight hours it's gone.
 
 ## How often it's right
 
-It was tried on pictures from cameras it had never seen: 1,337 pictures from 958 cameras, each judged by a version that hadn't learned from that camera.
+It was tried on pictures from cameras it had never seen: 1,729 pictures from 1,350 cameras, each judged by a version that hadn't learned from that camera.
 
 | | Clear pictures | Answered | Right, of those | Snowy roads found |
 | --- | --- | --- | --- | --- |
-| By day | 442 | 384 (87%) | 363 (95%) | 129 of 148 |
-| At night | 605 | 521 (86%) | 489 (94%) | 74 of 91 |
-| Together | 1,047 | 905 (86%) | 852 (94%) | 203 of 239 |
+| By day | 442 | 347 (79%) | 334 (96%) | 119 of 148 |
+| At night | 910 | 742 (82%) | 713 (96%) | 73 of 106 |
+| Together | 1,352 | 1,089 (81%) | 1,047 (96%) | 192 of 254 |
 
-- **When it says snowy,** it's right 88% of the time (203 of 230). The page says "Looks snowy" when it's at least 80% sure and "May be snowy" when it isn't. Across all its answers, "looks" was right 96% of the time and "may be" 77%.
-- **Of the 36 snowy roads it missed,** it couldn't tell for 26, called 9 dry and 1 wet.
+- **When it says snowy,** it's right 94% of the time (192 of 204). The page says "Looks snowy" when it's at least 80% sure and "May be snowy" when it isn't. Across all its answers, "looks" was right 97% of the time and "may be" 85%.
+- **Of the 62 snowy roads it missed,** it couldn't tell for 53, called 8 dry and 1 wet.
+- **On the live map,** in the night of January 1, it was checked on 181 more cameras it had never learned from. Of the clear ones it answered 101 and got 93 right (92%). Seven of the eight misses were dry roads called wet, so it now has to be surer before it says wet.
 - **At night** about a third of the pictures are too dark, foggy or blurry for anyone to tell (147 of 480 picked at random on one cold night). It says "can't tell" for nearly all of those.
 
-**Who decided what was right:** Claude, the AI that wrote this, looked at 1,539 pictures one by one without knowing what the model said, and set 363 aside because it couldn't decide itself. Six researchers sorted the 161 pictures from New York, and those count where at least four agreed. So the hardest pictures aren't in the table, and how sure it has to be was picked with these same pictures. In real life it will do a little worse.
+**Who decided what was right:** Claude, the AI that wrote this, looked at 2,066 pictures one by one without knowing what the model said, and set 498 aside because it couldn't decide itself. Six researchers sorted the 161 pictures from New York, and those count where at least four agreed. So the hardest pictures aren't in the table, and how sure it has to be was picked with these same pictures. In real life it will do a little worse.
 
 **What it finds hard:**
 
-- **Plowed roads with snow left in streaks,** above all on wide highways seen from far away. A version that had never met any camera in New York found only 27 of 62 snowy roads there and called 21 of them dry. Once it had learned from other cameras there, it found 47 and called 2 dry. Expect the same kind of slip in places it hasn't learned from yet.
+- **Plowed roads with snow left in streaks,** above all on wide highways seen from far away. A version that had never met any camera in New York found only 24 of 62 snowy roads there and called 20 of them dry. Once it had learned from other cameras there, it found 41 and called 2 dry. Expect the same kind of slip in places it hasn't learned from yet.
 - **Snowy roads by day outside Iowa and New York.** All its daytime snow comes from those two states so far. At night it was tried on live cameras in 18 states.
 - **Thin ice.** Nobody can see that in a picture, and neither can it.
 
@@ -40,7 +49,7 @@ It was tried on pictures from cameras it had never seen: 1,337 pictures from 958
 
 Everything runs on GitHub's free machines and pages. No keys, accounts or paid services are involved.
 
-1. A [workflow](.github/workflows/roads.yml) asks each owner for its list of cameras, then for a new picture from each camera, one a second at most. Cold places come up about once an hour, warm ones every three hours.
+1. A [workflow](.github/workflows/roads.yml) asks each owner for its list of cameras, then for a new picture from each camera, one a second at most. Most cold places come up about once an hour. Warm ones, and those in the states with the most cameras, take up to three.
 2. Two open picture models turn each picture into numbers, and a small part taught for this project turns those into an answer. Where it's mild, it has to be surer before it says snowy.
 3. Two small files go to the [road-data](https://github.com/bell-kevin/snow-glance/tree/road-data) branch. The site fetches those, and the next round starts about 40 minutes later.
 

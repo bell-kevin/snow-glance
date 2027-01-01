@@ -1,4 +1,4 @@
-/** What the cameras say, as the workflow in cameras/ publishes it twice an hour or so. */
+/** What the cameras say, as the workflow publishes it about once an hour. */
 
 export type Look = 'snowy' | 'wet' | 'dry' | 'unsure';
 
@@ -8,8 +8,8 @@ export interface Owner {
   link: string;
   /** The state's own page with road conditions. */
   roads?: string;
-  /** Whether a camera's picture may be shown here, or only linked, or neither. */
-  show: 'picture' | 'link' | 'no';
+  /** A camera's picture is on its card, or a tap away, or only on a page of its own, or not to be had at all. */
+  show: 'picture' | 'link' | 'page' | 'no';
   credit?: string;
 }
 

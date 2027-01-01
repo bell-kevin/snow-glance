@@ -17,7 +17,7 @@ import numpy as np
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import GroupKFold
 
-from look import HERE, SURE, Look, plain, shares
+from look import HERE, Look, plain, shares
 
 LETTERS = "swdx"
 CAREFUL = {1: 0.005, 2: 0.003}  # how strongly the weights are held back; small numbers learn less from each picture
@@ -45,11 +45,12 @@ def main(folder, labels=HERE / "labels.csv"):
         one = shares(fit(1, first[known], answers[known]), 1, first[new])
         two = shares(fit(2, both[known], answers[known]), 2, both[new])
         guess[new] = np.where([[plain(p)] for p in one], one, two)
-    best, clear = guess[:, :3].argmax(1), answers < 3
-    said = (guess[:, :3].max(1) >= SURE) & (guess[:, 3] < guess[:, :3].max(1))
+    best, clear = np.array(["swd?".index(Look.decide(p)[0]) for p in guess]), answers < 3
+    said, snow = best < 3, best == 0
     print(f"{len(answers)} pictures from {len(set(cameras))} cameras, each tested by a head that never met its camera")
     print(f"Of {clear.sum()} clear pictures it answered {(said & clear).sum()}, {np.mean(best[said & clear] == answers[said & clear]):.0%} of those right")
     print(f"Of {(~clear).sum()} unclear ones it answered {(said & ~clear).sum()}")
+    print(f"It said snowy {snow.sum()} times, {(snow & (answers == 0)).sum()} of them right, out of {(answers == 0).sum()} snowy roads")
     np.savez(HERE / "head.npz", **{k: v.astype(np.float32) for k, v in {**fit(1, first, answers), **fit(2, both, answers)}.items()})
 
 
