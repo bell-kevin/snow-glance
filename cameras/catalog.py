@@ -181,7 +181,7 @@ def north_dakota(owner):
     for row in ask("https://travelfiles.dot.nd.gov/geojson_nc/cameras.json")["features"]:
         lng, lat = row["geometry"]["coordinates"][:2]
         for c in row["properties"]["Cameras"]:
-            if c["FullPath"].startswith("https://www.dot.nd.gov/") and "pavement" not in c["Description"].lower():
+            if c["FullPath"].startswith("https://www.dot.nd.gov/"):
                 yield c["FullPath"].split("/")[-1].rsplit(".", 1)[0], lat, lng, c["Description"], {"still": c["FullPath"]}
 
 
@@ -189,8 +189,7 @@ def south_dakota(owner):
     for row in ask("https://sd.cdn.iteris-atis.com/geojson/icons/metadata/icons.cameras.geojson")["features"]:
         lng, lat = row["geometry"]["coordinates"][:2]
         for c in row["properties"]["cameras"]:
-            if "surface" not in c["name"].lower():
-                yield f"{row['id']}-{c['id']}", lat, lng, c["description"], {"still": c["image"]}
+            yield f"{row['id']}-{c['id']}", lat, lng, c["description"], {"still": c["image"]}
 
 
 def alabama(owner):
@@ -234,6 +233,27 @@ def virginia(owner):
                 yield c["id"], lat, lng, c.get("description") or c["name"], {"video": c["https_url"]}
 
 
+def nebraska(owner):
+    for row, lat, lng in layer("https://giscat.ne.gov/dot/rest/services/HighwayCamerasDOT/MapServer/0", "Status='In Service' AND PhotoURL LIKE 'https://dot511%'"):
+        name = slug(row["PhotoURL"].split("/")[-1][:-4])
+        road = re.sub(r"^0+", "", row["route"] or "")
+        yield name, lat, lng, row["location"] or " ".join(filter(None, [road and f"Route {road},", row["city"] or row["name"]])), {"still": row["PhotoURL"]}
+
+
+def montana(owner):
+    """The pictures' addresses change with every picture, so each round reads the page again. The places
+    come from the Iowa Environmental Mesonet's list of Montana's road weather stations."""
+    spots = json.loads((HERE / "montana.json").read_text())
+    page = get("https://app.mdt.mt.gov/atms/public/cameras", timeout=60, most=20_000_000)[0].decode("utf-8", "replace")
+    seen = set()
+    for link, code, number, way in re.findall(r'src="(https://mdt\.mt\.gov/[^"]+?-(\d{6})-(\d\d)-[\d-]+\.jpg)"\s+alt="([^"]*?) - ', page):
+        name = f"{code}-{number}"
+        if code in spots and name not in seen and "orizon" not in way:
+            seen.add(name)
+            place, road, lat, lng = spots[code]
+            yield name, lat, lng, f"{place}, {road} ({way.split(' Elev')[0]})", {"still": link}
+
+
 def welcome(links):
     """Which hosts let programs read these addresses, going by their robots.txt. No such file means no such rule."""
     rules, fine = {}, set()
@@ -253,7 +273,7 @@ def welcome(links):
 OWNERS = {f.__name__.replace("_", "-"): f for f in (
     caltrans, wsdot, oregon, seattle, redmond, issaquah, sammamish, kirkland, colorado, colorado_springs,
     loveland, utah, new_mexico, austin, texas, north_dakota, south_dakota, minnesota, missouri, alabama, indiana,
-    lake_county, delaware, maryland, virginia)}
+    lake_county, delaware, maryland, virginia, nebraska, montana)}
 
 
 def main(target):
