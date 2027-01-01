@@ -1,11 +1,18 @@
 name: Probe2
 on: { push: { branches: [probe2] } }
-permissions: { contents: read }
+permissions: { contents: write }
+env: { GH_TOKEN: '${{ github.token }}' }
 jobs:
-  look:
+  hunt:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - run: |
-          xargs -P 8 -I{} sh -c 'curl -sSL --max-time 25 -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36" -o /tmp/$$.h -w "%{http_code} {} -> %{url_effective} %{size_download} " "{}" 2>&1; grep -io "<title[^>]*>[^<]*" /tmp/$$.h | head -1; echo' < links.txt | grep -v "^$" | sort
+      - uses: actions/setup-python@v7
+        with: { python-version: '3.13' }
+      - run: pip install -q -r cameras/requirements.txt && bash probe/models2.sh
+      - run: python cameras/catalog.py catalog.json
+      - run: python probe/hunt.py 9
+      - run: bash probe/send.sh out set-hunt
+      - run: python probe/feats.py 10
+      - run: bash probe/send.sh feat feat-hunt
