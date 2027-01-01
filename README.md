@@ -40,7 +40,7 @@ It was tried on pictures from cameras it had never seen: 1,337 pictures from 958
 
 Everything runs on GitHub's free machines and pages. No keys, accounts or paid services are involved.
 
-1. A [workflow](.github/workflows/roads.yml) asks each owner for its list of cameras, then for one picture at a time, one a second at most. Cold places come up every round, warm ones every three hours.
+1. A [workflow](.github/workflows/roads.yml) asks each owner for its list of cameras, then for a new picture from each camera, one a second at most. Cold places come up about once an hour, warm ones every three hours.
 2. Two open picture models turn each picture into numbers, and a small part taught for this project turns those into an answer. Where it's mild, it has to be surer before it says snowy.
 3. Two small files go to the [road-data](https://github.com/bell-kevin/snow-glance/tree/road-data) branch. The site fetches those, and the next round starts about 40 minutes later.
 

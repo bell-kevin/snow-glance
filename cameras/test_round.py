@@ -1,7 +1,11 @@
 """python -m unittest discover -s cameras   (no camera is asked for anything)"""
+import contextlib
 import json
 import pathlib
+import tempfile
+import time
 import unittest
+import unittest.mock
 
 import numpy as np
 
@@ -68,6 +72,29 @@ class Rounds(unittest.TestCase):
 
     def test_a_picture_is_linked_only_where_the_owner_allows_it(self):
         self.assertEqual(self.files({"a": {}}, owner="texas")[0]["cameras"][0][5], "")
+
+
+class Machines(unittest.TestCase):
+    def test_every_camera_has_one_machine(self):
+        names = [f"owner-{i}" for i in range(1000)]
+        shares = [[n for n in names if rounds.mine(n, part, 2)] for part in (0, 1)]
+        self.assertEqual(sorted(shares[0] + shares[1]), sorted(names))
+        self.assertTrue(all(400 < len(s) < 600 for s in shares))
+
+    def test_the_shares_become_one_and_a_machine_that_failed_changes_nothing(self):
+        with tempfile.TemporaryDirectory() as folder:
+            folder, at = pathlib.Path(folder), int(time.time())
+            camera = {k: v for k, v in CAMERA.items() if k != "cold"}
+            old = {"print": "0", "at": at - 7000, "p": WET}
+            rounds.write(folder, "list.json", {"made": 1, "cameras": {"a": camera, "b": camera}})
+            rounds.write(folder, "state.json", {"a": old, "b": old, "gone": old})
+            rounds.write(folder, "part-0.json", {"list": {"made": 2, "cameras": {"a": camera, "b": camera, "new": camera}}, "state": {"a": {"print": "1", "at": at, "p": DRY}}})
+            with unittest.mock.patch.object(rounds, "weather_near", lambda cameras: {n: FREEZING for n in cameras}), contextlib.redirect_stdout(None):
+                rounds.put_together(folder)
+            self.assertEqual(rounds.read(folder, "now.json")["look"], "dw-")
+            self.assertEqual(set(rounds.read(folder, "state.json")), {"a", "b"})
+            self.assertEqual(rounds.read(folder, "list.json")["made"], 2)
+            self.assertFalse(list(folder.glob("part-*")))
 
 
 class Looks(unittest.TestCase):

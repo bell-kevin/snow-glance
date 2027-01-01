@@ -14,73 +14,114 @@ on:
 permissions: {}
 
 jobs:
-  look:
+  start:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 5
     permissions:
-      contents: write
+      contents: read
       actions: read
-    concurrency:
-      group: roads
-      cancel-in-progress: false
     outputs:
-      pause: ${{ steps.pause.outputs.minutes }}
-      go: ${{ steps.last.outputs.go }}
-    env:
-      DATA: ${{ github.workspace }}/../road-data
+      pause: ${{ steps.check.outputs.pause }}
+      go: ${{ steps.check.outputs.go }}
     steps:
-      - name: Look for a pause between rounds
-        id: pause
+      - id: check
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          minutes=$(gh api "repos/$GITHUB_REPOSITORY/environments/camera-pause" --jq '[.protection_rules[] | select(.type == "wait_timer") | .wait_timer] | max // 0' 2>/dev/null) || minutes=0
-          echo "Pause: $minutes minutes"
-          echo "minutes=$minutes" >> "$GITHUB_OUTPUT"
+          pause=$(gh api "repos/$GITHUB_REPOSITORY/environments/camera-pause" --jq '[.protection_rules[] | select(.type == "wait_timer") | .wait_timer] | max // 0' 2>/dev/null) || pause=0
+          made=$(gh api "repos/$GITHUB_REPOSITORY/contents/now.json?ref=road-data" -H 'Accept: application/vnd.github.raw' --jq .made 2>/dev/null) || made=0
+          # The schedule only steps in when the chain below has stopped.
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ $(( $(date +%s) - ${made:-0} )) -lt 6000 ]; then go=no; else go=yes; fi
+          echo "Pause: $pause minutes. Last results: $(date -u -d "@${made:-0}"). Look now: $go"
+          echo "pause=$pause" >> "$GITHUB_OUTPUT"
+          echo "go=$go" >> "$GITHUB_OUTPUT"
 
+  # Two machines share the cameras, so that each one in the cold is seen about once an hour.
+  look:
+    needs: start
+    if: needs.start.outputs.go == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [1, 2]
+    permissions:
+      contents: read
+    concurrency:
+      group: roads-${{ matrix.machine }}
+      cancel-in-progress: false
+    steps:
       - uses: actions/checkout@v7
 
       - name: Fetch the last round
-        id: last
         run: |
-          mkdir -p "$DATA"
-          if git fetch -q --depth 1 origin road-data; then
-            git archive FETCH_HEAD | tar -x -C "$DATA"
-          else
-            echo "No earlier round."
-          fi
-          made=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["made"])' "$DATA/now.json" 2>/dev/null) || made=0
-          # The schedule only steps in when the chain below has stopped.
-          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ $(( $(date +%s) - made )) -lt 5400 ]; then go=no; else go=yes; fi
-          echo "go=$go" >> "$GITHUB_OUTPUT"
+          mkdir roads
+          if git fetch -q --depth 1 origin road-data; then git archive FETCH_HEAD | tar -x -C roads; else echo "No earlier round."; fi
 
       - uses: actions/setup-python@v7
-        if: steps.last.outputs.go == 'yes'
         with:
           python-version: '3.13'
           cache: pip
           cache-dependency-path: cameras/requirements.txt
 
-      - if: steps.last.outputs.go == 'yes'
-        run: pip install --quiet -r cameras/requirements.txt
+      - run: pip install --quiet -r cameras/requirements.txt
 
       - uses: actions/cache@v6
-        if: steps.last.outputs.go == 'yes'
         with:
           path: eyes
           key: eyes-${{ hashFiles('cameras/eyes.json') }}
 
       - name: Look at the cameras
-        if: steps.last.outputs.go == 'yes'
-        run: python cameras/round.py "$DATA" 28
+        run: python cameras/round.py roads 28 ${{ matrix.machine }} 2
+
+      # Times, numbers and fingerprints, no pictures. They're only for the next job.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: part-${{ matrix.machine }}
+          path: roads/part-*.json
+          retention-days: 1
+
+  publish:
+    needs: [start, look]
+    # One machine that failed doesn't hold back the other.
+    if: ${{ !cancelled() && needs.start.outputs.go == 'yes' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: roads-publish
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Fetch the last round
+        run: |
+          mkdir roads
+          if git fetch -q --depth 1 origin road-data; then git archive FETCH_HEAD | tar -x -C roads; fi
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: roads
+          merge-multiple: true
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: cameras/requirements.txt
+
+      - run: pip install --quiet -r cameras/requirements.txt
+      - run: python cameras/round.py roads together
 
       - name: Publish
-        if: steps.last.outputs.go == 'yes' && github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp cameras/data-readme.md "$DATA/README.md"
-          cd "$DATA"
+          cp cameras/data-readme.md roads/README.md
+          cd roads
           git init -q -b road-data
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -94,8 +135,8 @@ jobs:
   # GitHub holds this job for that long by itself, without a machine. To stop, delete the environment or
   # disable this workflow.
   again:
-    needs: look
-    if: ${{ !cancelled() && needs.look.outputs.go != 'no' && github.ref == 'refs/heads/main' && fromJSON(needs.look.outputs.pause || '0') >= 10 }}
+    needs: [start, publish]
+    if: ${{ !cancelled() && needs.start.outputs.go == 'yes' && github.ref == 'refs/heads/main' && fromJSON(needs.start.outputs.pause || '0') >= 10 }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     environment:
@@ -109,8 +150,9 @@ jobs:
     steps:
       - name: Start the next round, unless a newer one already will
         run: |
-          newest=$(gh run list --workflow roads.yml --branch main --limit 1 --json databaseId --jq '.[0].databaseId')
-          if [ "$newest" != "$GITHUB_RUN_ID" ]; then echo "Run $newest is newer and starts the next round."; exit 0; fi
+          # A scheduled run that had nothing to do is over within a minute and doesn't count.
+          newer=$(gh run list --workflow roads.yml --branch main --limit 20 --json databaseId,status --jq "[.[] | select(.databaseId > $GITHUB_RUN_ID and .status != \"completed\")] | length")
+          if [ "${newer:-0}" -gt 0 ]; then echo "A newer round is under way and starts the next one."; exit 0; fi
           # GitHub sometimes answers with an error of its own. Without another try, the rounds would stop.
           for wait in 10 30 60 90 0; do
             if gh workflow run roads.yml --ref main; then exit 0; fi
