@@ -62,7 +62,7 @@ svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-line
 @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) #map { background: #20252e; } }
 .maplibregl-ctrl-bottom-right { top: 4.2rem; bottom: auto; }
 #map .maplibregl-ctrl-attrib.maplibregl-compact, #map .maplibregl-ctrl-attrib.maplibregl-compact-show { background: var(--paper); color: var(--ink); }
-.maplibregl-ctrl-attrib a { color: inherit; }
+#map .maplibregl-ctrl-attrib a { color: inherit; }
 :root[data-dark] .maplibregl-ctrl-attrib-button { filter: invert(1); }
 .me { width: 18px; height: 18px; border-radius: 50%; background: #1f6feb; border: 3px solid #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25); }
 .no-map #map { display: none; }
