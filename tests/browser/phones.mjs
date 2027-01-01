@@ -1,0 +1,158 @@
+/**
+ * Opens the built site on several phone sizes, upright and sideways, with letters as big as some people have them,
+ * and looks for what goes wrong there: things on top of each other, cut off or wider than the screen.
+ *
+ *   npx playwright install chromium   (once)
+ *   node tests/browser/phones.mjs
+ */
+import { spawnSync } from 'node:child_process';
+import { createReadStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { extname, join } from 'node:path';
+import { chromium } from 'playwright';
+import { madeUp } from './made-up.mjs';
+
+const root = join(import.meta.dirname, '../..');
+const dist = join(root, 'dist-test');
+const out = join(root, 'test-results');
+mkdirSync(out, { recursive: true });
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
+const built = spawnSync('npx', ['vite', 'build', '--outDir', 'dist-test', '--emptyOutDir', '--logLevel', 'warn'], { cwd: root, stdio: 'inherit', env: { ...process.env, VITE_ROADS: './' } });
+if (built.status !== 0) process.exit(1);
+const [list, now] = madeUp();
+writeFileSync(join(dist, 'cameras.json'), JSON.stringify(list));
+writeFileSync(join(dist, 'now.json'), JSON.stringify(now));
+let broken = false;
+const server = createServer((req, res) => {
+  const wanted = join(dist, new URL(req.url, 'http://x').pathname.replace(/\/$/, '/index.html'));
+  if (!wanted.startsWith(dist) || !existsSync(wanted) || (broken && wanted.endsWith('now.json'))) return res.writeHead(404).end();
+  res.writeHead(200, { 'content-type': TYPES[extname(wanted)] ?? 'application/octet-stream' });
+  createReadStream(wanted).pipe(res);
+});
+await new Promise((r) => server.listen(7900, '127.0.0.1', r));
+const SITE = 'http://127.0.0.1:7900/';
+
+const problems = [];
+const axe = readFileSync(join(root, 'node_modules/axe-core/axe.min.js'), 'utf8');
+
+/** Every font size bigger, and nothing else, which is what Android does. */
+const grow = (css, scale) =>
+  `${css.replace(/font-size:\s*([^;}]+)/g, (all, size) => (/^(inherit|100%|[\d.]+em)$/.test(size.trim()) ? all : `font-size:calc(${scale}*(${size}))`))}\nbody{font-size:calc(${scale}*1rem)}`;
+
+/** Runs in the page. */
+const untidy = () => {
+  const found = [];
+  const box = (el) => el.getBoundingClientRect();
+  const shown = (el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && box(el).width > 0;
+  const over = (a, b) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+  const name = (el) => (el.getAttribute('aria-label') || el.textContent.trim().replace(/\s+/g, ' ')).slice(0, 40) || el.className;
+  const wide = document.documentElement.scrollWidth - innerWidth;
+  if (wide > 0) found.push(`the page is ${wide}px wider than the screen`);
+  const top = document.querySelector('dialog[open]') ?? document.body;
+  const [bar, card] = ['.bar', '.card'].map((s) => document.querySelector(s));
+  if (top === document.body) {
+    for (const el of bar.querySelectorAll('.search-box, .round')) if (over(box(el), box(card))) found.push(`${name(el)} lies on the card`);
+    const r = box(card);
+    if (r.left < 0 || r.right > innerWidth || r.bottom > innerHeight || r.top < 0) found.push(`the card runs off the screen: ${JSON.stringify(r)}`);
+    // One camera's card may be scrolled on a small screen, but what it says and the way out are there from the start.
+    const over_ = card.scrollHeight - card.clientHeight;
+    if (over_ > 2 && !card.querySelector('.list, .camera-top')) found.push(`the card has to be scrolled: ${card.scrollHeight} in ${card.clientHeight}`);
+    const first = card.querySelector('.camera-top');
+    if (first && (box(first).top < r.top || box(first).bottom > r.bottom)) found.push('the first lines of the card are out of sight');
+  }
+  const buttons = [...top.querySelectorAll('button, a.big, .themes label, .search-box')].filter(shown).filter((el) => top !== document.body || !el.closest('.list'));
+  buttons.forEach((a, i) => {
+    const r = box(a);
+    if (r.left < -1 || r.right > innerWidth + 1) found.push(`${name(a)} is cut off at the side`);
+    if (Math.min(r.width, r.height) < 40) found.push(`${name(a)} is only ${Math.round(r.width)} by ${Math.round(r.height)}`);
+    for (const b of buttons.slice(i + 1)) if (!a.contains(b) && !b.contains(a) && over(r, box(b))) found.push(`${name(a)} and ${name(b)} lie on each other`);
+  });
+  for (const el of top.querySelectorAll('h1, h2, p, b, .chip, .big, .quiet, .themes span')) {
+    if (!shown(el)) continue;
+    if (el.scrollWidth > el.clientWidth + 2 && el.clientWidth > 0) found.push(`the words in "${name(el)}" are cut off`);
+  }
+  return [...new Set(found)];
+};
+
+const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const DUCK = 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/140.0.0.0 Mobile DuckDuckGo/5 Safari/537.36';
+
+async function phone({ width, height, scale = 1, scheme = 'light', duck = false }) {
+  const who = `${width}x${height}-${scale}-${scheme}${duck ? '-duck' : ''}`;
+  const context = await browser.newContext({
+    viewport: { width, height }, deviceScaleFactor: 1.5, hasTouch: true, isMobile: true, colorScheme: scheme, reducedMotion: 'reduce', serviceWorkers: 'block',
+    geolocation: { latitude: 41.5, longitude: -99.65 }, permissions: ['geolocation'], locale: 'en-US', ...(duck ? { userAgent: DUCK } : {}),
+  });
+  const page = await context.newPage();
+  page.on('pageerror', (e) => problems.push(`${who}: ${e.message}`));
+  page.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && problems.push(`${who} says: ${m.text()}`));
+  page.on('request', (r) => {
+    const { protocol, host } = new URL(r.url());
+    if (protocol.startsWith('http') && !['127.0.0.1:7900', 'tiles.openfreemap.org'].includes(host)) problems.push(`${who} called ${host}`);
+  });
+  await page.route('**/*.css', async (route) => {
+    const got = await route.fetch();
+    await route.fulfill({ response: got, body: grow(await got.text(), scale) });
+  });
+  const see = async (what) => {
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: join(out, `${who}-${what}.png`) });
+    for (const p of await page.evaluate(untidy)) problems.push(`${who} ${what}: ${p}`);
+    await page.evaluate(axe);
+    const { violations } = await page.evaluate(() => window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa'] }));
+    for (const v of violations) problems.push(`${who} ${what}: ${v.id} on ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`);
+  };
+  try {
+    await page.goto(SITE);
+    await page.getByText(/cameras here look/).waitFor({ timeout: 20000 });
+    await page.waitForFunction(() => document.querySelector('.maplibregl-canvas'), null, { timeout: 20000 });
+    await page.waitForTimeout(3500);
+    await see('1-country');
+    await page.getByRole('button', { name: 'Show where I am' }).click();
+    await page.waitForTimeout(3000);
+    await see('2-near-me');
+    await page.getByRole('button', { name: 'List', exact: true }).click();
+    await see('3-list');
+    await page.locator('.row').first().click();
+    await page.waitForTimeout(2500);
+    await see('4-camera');
+    await page.getByRole('button', { name: 'Close' }).click();
+    await page.getByRole('button', { name: 'Hide list' }).click();
+    await page.getByRole('button', { name: /^Dry/ }).click();
+    await see('5-without-dry');
+    await page.getByRole('combobox').fill('lincoln, ne');
+    await page.getByRole('option', { name: 'Lincoln, NE' }).waitFor();
+    await see('6-search');
+    await page.keyboard.press('Enter');
+    await page.getByRole('button', { name: 'How this works' }).click();
+    await see('7-about');
+    await page.getByRole('radio', { name: 'Dark' }).check();
+    await page.waitForTimeout(300);
+    if ((await page.evaluate(() => document.documentElement.dataset.theme)) !== 'dark') problems.push(`${who}: dark mode didn't come on`);
+    await see('8-about-dark');
+  } catch (e) {
+    problems.push(`${who}: ${e.message.split('\n')[0]}`);
+    await page.screenshot({ path: join(out, `${who}-stuck.png`), timeout: 8000 }).catch(() => {});
+  }
+  await context.close();
+}
+
+const all = [
+  { width: 412, height: 915 }, { width: 412, height: 780, scale: 1.5, scheme: 'dark' }, { width: 360, height: 620, scale: 1.3 }, { width: 412, height: 800, scale: 1.5, duck: true },
+  { width: 915, height: 380 }, { width: 800, height: 330, scale: 1.5, scheme: 'dark' }, { width: 1280, height: 800 },
+];
+for (let i = 0; i < all.length; i += 2) await Promise.all(all.slice(i, i + 2).map(phone));
+
+// Nothing to show: it says so, and there's a way on.
+broken = true;
+const page = await browser.newPage({ viewport: { width: 412, height: 800 }, serviceWorkers: 'block' });
+await page.goto(SITE);
+await page.getByRole('button', { name: 'Try again' }).waitFor({ timeout: 10000 }).catch(() => problems.push('without results there is no way to try again'));
+broken = false;
+await page.getByRole('button', { name: 'Try again' }).click().catch(() => {});
+await page.getByText(/cameras here look/).waitFor({ timeout: 10000 }).catch(() => problems.push('trying again does nothing'));
+
+await browser.close();
+server.close();
+console.log(problems.length ? `${problems.length} problems:\n${[...new Set(problems)].join('\n')}` : 'No problems found.');
+process.exit(problems.length ? 1 : 0);

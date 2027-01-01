@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#eef3f8" />
+    <meta name="description" content="Which roads look snowy, wet or dry right now, read by a computer from thousands of public road cameras. Free and open source." />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta property="og:title" content="Snow Glance" />
+    <meta property="og:description" content="Which roads look snowy, wet or dry right now, from public road cameras." />
+    <meta property="og:type" content="website" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Snow Glance" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <title>Snow Glance: snowy roads right now</title>
+    <script>
+      // Before anything shows, so a dark room never gets a white flash.
+      try { const t = localStorage.getItem('snow-glance-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
+    </script>
+  </head>
+  <body>
+    <main id="map" aria-label="Map of road cameras"></main>
+
+    <div class="bar">
+      <div class="search">
+        <label class="search-box">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg>
+          <input id="search" type="search" placeholder="Town or ZIP" aria-label="Go to a town or ZIP code" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="results" />
+        </label>
+        <ul id="results" class="results" role="listbox" hidden></ul>
+      </div>
+      <button id="near" class="round" type="button" aria-label="Show where I am">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M20.5 3.5 3.8 10.4l7 2.8 2.8 7z" /></svg>
+      </button>
+      <button id="about-open" class="round" type="button" aria-label="How this works">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 11v6M12 7.2v.1" /><circle cx="12" cy="12" r="9" /></svg>
+      </button>
+    </div>
+
+    <section id="card" class="card" aria-live="polite"></section>
+
+    <dialog id="about" class="sheet" aria-labelledby="about-title"></dialog>
+    <noscript>Snow Glance needs JavaScript to run.</noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
