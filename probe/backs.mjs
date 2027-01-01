@@ -68,7 +68,7 @@ async function go(name, place, { width, height, scheme = 'dark' }) {
 const up = { width: 412, height: 767 }, side = { width: 800, height: 330 };
 console.log(new Date().toISOString());
 await Promise.all([go('colorado', 'colorado', up), go('washington', 'washington', { ...up, scheme: 'light' }), go('oregon', 'oregon', up)]);
-await Promise.all([go('nebraska', 'nebraska', { ...up, scheme: 'light' }), go('california', 'california', up), go('washington-side', 'washington', side)]);
+
 await Promise.all([go('dakota', 'dakota', up), go('indiana', 'indiana', { ...up, scheme: 'light' }), go('oregon-side', 'oregon', { ...side, scheme: 'light' })]);
 await Promise.all([go('kirkland', 'kirkland', up), go('montana', 'montana', { ...up, scheme: 'light' }), go('california-side', 'california', side)]);
 await browser.close();
