@@ -231,6 +231,13 @@ async function phone({ width, height, scale = 1, scheme = 'light', duck = false 
     await page.waitForTimeout(2500);
     await see('4-town');
     await page.getByRole('button', { name: 'Close' }).click();
+    // The open list is taller than the counts. Even if that leaves no camera in sight, there's a way to close it.
+    await page.evaluate(() => localStorage.setItem('snow-glance-view', JSON.stringify({ lat: 41.4128, lng: -99.6393, zoom: 12.5 })));
+    await page.reload();
+    await page.getByRole('button', { name: 'List', exact: true }).click({ timeout: 20000 });
+    await page.waitForTimeout(1500);
+    if (!(await page.getByRole('button', { name: 'Hide list' }).isVisible())) problems.push(`${who}: the open list can't be closed when it's empty`);
+    await see('4-empty-list');
     if (!(await page.getByRole('button', { name: 'Hide list' }).isVisible())) await page.getByRole('button', { name: 'List', exact: true }).click();
     await page.getByRole('button', { name: 'Hide list' }).click();
     await page.getByRole('button', { name: /^Dry/ }).click();
