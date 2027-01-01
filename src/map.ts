@@ -254,8 +254,10 @@ export function makeMap(holder: HTMLElement, start: (Spot & { zoom: number }) | 
   // Who made the map, for a while, and then behind a button of its own. They'd lie over a chosen camera on a small screen.
   const foldCredits = () => {
     const credits = holder.querySelector('.maplibregl-ctrl-attrib');
-    credits?.classList.remove('maplibregl-compact-show');
-    credits?.removeAttribute('open');
+    // They open by themselves when the map first has any, which can be after a camera is open again.
+    if (!credits?.classList.contains('maplibregl-compact')) return void map.once('sourcedata', foldCredits);
+    credits.classList.remove('maplibregl-compact-show');
+    credits.removeAttribute('open');
   };
   setTimeout(foldCredits, CREDITS_MS);
 
