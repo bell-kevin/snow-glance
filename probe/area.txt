@@ -1,1 +1,1 @@
-utah,colorado,montana,new-mexico,north-dakota,south-dakota,loveland,colorado-springs 480 day1
+wsdot,oregon,caltrans,seattle,redmond,issaquah,kirkland,utah,colorado,montana 360 day2
