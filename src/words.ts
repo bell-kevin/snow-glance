@@ -7,7 +7,7 @@ export const NAMES: Record<Look, string> = { snowy: 'Snowy', wet: 'Wet', dry: 'D
 
 export function headline({ look, sure }: Pick<Camera, 'look' | 'sure'>): string {
   if (look === 'unsure') return 'Can’t tell';
-  return `${sure >= 0.85 ? 'Looks' : 'May be'} ${look}`;
+  return `${sure >= 0.8 ? 'Looks' : 'May be'} ${look}`;
 }
 
 export function ago(at: number, now: number): string {
@@ -32,11 +32,13 @@ export function caution({ look, celsius }: Pick<Camera, 'look' | 'celsius'>): st
   return air;
 }
 
-/** "12 of 40 cameras here look snowy" */
+/** "12 of 40 cameras here look snowy". It never says that there is no snow, only that none was seen. */
 export function summary(counts: Record<Look, number>): string {
   const total = LOOKS.reduce((sum, l) => sum + counts[l], 0);
+  const many = total.toLocaleString('en-US');
   if (total === 0) return 'No cameras here';
+  if (counts.unsure === total) return total === 1 ? 'The one camera here can’t tell' : `None of the ${many} cameras here can tell`;
   const s = counts.snowy;
-  const cameras = total === 1 ? 'camera' : 'cameras';
-  return s === 0 ? `No snow on the road at ${total === 1 ? 'the one camera' : `${total.toLocaleString('en-US')} cameras`} here` : `${s.toLocaleString('en-US')} of ${total.toLocaleString('en-US')} ${cameras} here ${s === 1 ? 'looks' : 'look'} snowy`;
+  if (s === 0) return total === 1 ? 'The one camera here sees no snow' : `No snow seen by the ${many} cameras here`;
+  return `${s.toLocaleString('en-US')} of ${many} ${total === 1 ? 'camera' : 'cameras'} here ${s === 1 ? 'looks' : 'look'} snowy`;
 }

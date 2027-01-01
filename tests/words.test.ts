@@ -47,7 +47,9 @@ test('the line on the card', () => {
   assert.equal(summary(none), 'No cameras here');
   assert.equal(summary({ ...none, snowy: 1, dry: 3 }), '1 of 4 cameras here looks snowy');
   assert.equal(summary({ ...none, snowy: 1200, dry: 300 }), '1,200 of 1,500 cameras here look snowy');
-  assert.equal(summary({ ...none, dry: 1 }), 'No snow on the road at the one camera here');
+  assert.equal(summary({ ...none, dry: 1 }), 'The one camera here sees no snow');
+  assert.equal(summary({ ...none, dry: 30, unsure: 9 }), 'No snow seen by the 39 cameras here');
+  assert.equal(summary({ ...none, unsure: 12 }), 'None of the 12 cameras here can tell');
 });
 
 test('towns and ZIP codes', () => {
