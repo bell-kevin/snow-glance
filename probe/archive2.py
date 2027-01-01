@@ -19,7 +19,7 @@ for a, b, t, r in pick:
     if time.time() > end: break
     if t in seen: continue
     seen.add(t)
-    try: fs = [f for f in A.cams(t) if f["properties"].get("url", "").endswith(".jpg")]
+    try: fs = [f for f in A.cams(t) if f["properties"].get("url", "").endswith(".jpg") and None not in f["geometry"]["coordinates"][:2]]
     except Exception as e: print("cams", t, e); continue
     for f in random.sample(fs, min(10, len(fs))):
         if time.time() > end: break

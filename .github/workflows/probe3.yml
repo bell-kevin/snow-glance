@@ -12,7 +12,7 @@ jobs:
       - uses: actions/setup-python@v7
         with: { python-version: '3.13' }
       - run: pip install -q -r cameras/requirements.txt && bash probe/models2.sh
-      - run: python probe/archive2.py ${{ matrix.part }} 4 9
+      - run: python probe/archive2.py ${{ matrix.part }} 3 8
       - run: bash probe/send.sh out set-iowa-${{ matrix.part }}
       - run: python probe/feats.py 12
       - run: bash probe/send.sh feat feat-iowa-${{ matrix.part }}
