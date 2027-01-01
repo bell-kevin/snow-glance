@@ -177,7 +177,7 @@ h1 { font-size: 1.25rem; line-height: 1.2; font-weight: 750; letter-spacing: -0.
   .card, .card-open { max-height: calc(100% - max(4.3rem, var(--bar) + 0.3rem) - 0.6rem - var(--low)); }
   /* The picture has the whole height, and the words stand beside it. */
   .photo[open] { grid-template: auto 1fr / 1fr min(20rem, 38vw); column-gap: 0.9rem; }
-  .photo-box { grid-row: 1 / 3; }
+  .photo-box { grid-row: 1 / 3; position: sticky; top: 0; align-self: start; height: calc(100svh - 1.5rem - var(--low)); }
   .photo-back { grid-area: 1 / 2; }
   .photo-text { grid-area: 2 / 2; align-content: start; }
   .maplibregl-ctrl-bottom-right { top: auto; bottom: 0; }
@@ -191,7 +191,7 @@ h1 { font-size: 1.25rem; line-height: 1.2; font-weight: 750; letter-spacing: -0.
   /* Too low for a list with a scroll of its own: the whole card scrolls, and the way to close it stays in sight. */
   .card-open { overflow-y: auto; }
   .card-open > .list { flex: none; overflow: visible; }
-  .card-open > .foot { position: sticky; bottom: -0.75rem; margin: 0 -0.75rem -0.75rem; padding: 0.4rem 0.75rem 0.6rem; background: var(--paper); }
+  .card-open > .foot { position: sticky; bottom: -0.75rem; margin: 0 -0.75rem -0.75rem; padding: 0.4rem 0.75rem 0.6rem; background: var(--paper); box-shadow: 0 0.2rem var(--paper); }
 }
 @media (orientation: landscape) and (max-height: 22rem) {
   h1 { font-size: 1rem; }
