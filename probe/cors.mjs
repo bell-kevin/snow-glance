@@ -9,5 +9,5 @@ const got = await p.evaluate((all) => Promise.all(all.map(async ([o, url]) => {
   const out = [o];
   for (const method of ['GET', 'HEAD']) try { const a = await fetch(url, { method, cache: 'no-store', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(20000) }); out.push(`${method} ${a.status} lm=${a.headers.get('last-modified')} date=${a.headers.get('date')} ${method === 'GET' ? (await a.blob()).size : ''}`); } catch (e) { out.push(`${method} ${e.message}`); }
   return out.join(' | ');
-}))), pick);
+})), pick);
 for (const g of got) console.log('CORS', g); await b.close();

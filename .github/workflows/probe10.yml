@@ -3,16 +3,6 @@ on: { push: { branches: [probe10] } }
 permissions: { contents: write }
 env: { GH_TOKEN: '${{ github.token }}' }
 jobs:
-  clock:
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with: { python-version: '3.13' }
-      - run: pip install -q -r cameras/requirements.txt && git fetch -q --depth 1 origin road-data && mkdir data && git archive FETCH_HEAD | tar -x -C data
-      - run: PYTHONPATH=probe python probe/clock.py
-      - run: bash probe/send.sh out set-clock1
   cors:
     runs-on: ubuntu-latest
     timeout-minutes: 8
