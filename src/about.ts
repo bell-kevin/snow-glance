@@ -10,7 +10,7 @@ export function aboutText(theme: string, roads: Roads | null): string {
   return `
   <div class="sheet-top"><h2 id="about-title">How Snow Glance works</h2>
     <button type="button" class="round" data-do="shut" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button></div>
-  <p>States put cameras along their roads and share the pictures with everyone. About once an hour, a computer looks at one new picture from each and guesses what’s on the road.</p>
+  <p>States put cameras along their roads and share the pictures with everyone. Every one to three hours, a computer looks at a new picture from each and guesses what’s on the road.</p>
   <ul class="key">
     <li>${shape('snowy', 24)}<span><b>Snowy:</b> snow, slush or ice on the part people drive on.</span></li>
     <li>${shape('wet', 24)}<span><b>Wet:</b> no snow on the road, but it shines.</span></li>

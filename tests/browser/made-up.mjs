@@ -19,12 +19,13 @@ export function madeUp(at = Math.floor(Date.now() / 1000)) {
   add(41.5, -99.7, 'Route 12 at Long Valley Road, looking west toward the pass and the chain-up area', 'south', 's', 9, 12, -6);
   add(41.52, -99.62, 'Route 12 at Mile 88', 'north', 'w', 8, 31, 0);
   add(41.44, -99.6, 'Main St at 3rd Ave', 'east', 'd', 6, 190, -3);
-  for (let i = 0; i < 2400; i++) {
+  // As many as there really are, and as few of them snowy, because long numbers need room.
+  for (let i = 0; i < 21640; i++) {
     const lat = 30 + random() * 18;
     const lng = -121 + random() * 42;
     const snow = Math.min(0.97, Math.max(0.02, (lat - 38) / 10 + (random() - 0.5) * 0.4));
     const r = random();
-    const kind = r < 0.12 ? '?' : r < 0.12 + 0.88 * snow ? 's' : random() < 0.35 ? 'w' : 'd';
+    const kind = r < 0.33 ? '?' : r < 0.33 + 0.015 * snow ? 's' : random() < 0.14 ? 'w' : 'd';
     add(+lat.toFixed(4), +lng.toFixed(4), `Route ${1 + Math.floor(random() * 99)} at Mile ${Math.floor(random() * 300)}`, ['north', 'south', 'east'][Math.floor(random() * 3)], kind, 5 + Math.floor(random() * 5), Math.floor(random() ** 3 * 260), Math.round(12 - snow * 24));
   }
   return [{ v: 1, list: 'made-up', owners, cameras }, { v: 1, made: at - 240, list: 'made-up', look: look.join(''), sure: sure.join(''), ago, celsius }];
