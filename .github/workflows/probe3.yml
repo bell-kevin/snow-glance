@@ -6,11 +6,11 @@ jobs:
   archive:
     runs-on: ubuntu-latest
     timeout-minutes: 35
-    strategy: { fail-fast: false, matrix: { part: [7, 8, 9] } }
+    strategy: { fail-fast: false, matrix: { part: [10, 11, 12] } }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with: { python-version: '3.13' }
       - run: pip install -q -r cameras/requirements.txt
-      - run: python probe/archive3.py $(( ${{ matrix.part }} - 6 )) 3 9
+      - run: python probe/archive4.py $(( ${{ matrix.part }} - 9 )) 3 11
       - run: bash probe/send.sh out set-iowa-${{ matrix.part }}
