@@ -67,6 +67,8 @@ const untidy = () => {
     if (Math.min(r.width, r.height) < 40) found.push(`${name(a)} is only ${Math.round(r.width)} by ${Math.round(r.height)}`);
     for (const b of buttons.slice(i + 1)) if (!a.contains(b) && !b.contains(a) && over(r, box(b))) found.push(`${name(a)} and ${name(b)} lie on each other`);
   });
+  const shot = top.querySelector('.photo-box');
+  if (shot && (box(shot).top < 0 || box(shot).bottom > innerHeight || box(shot).height < 120)) found.push(`the picture doesn't fit the screen: ${JSON.stringify(box(shot))}`);
   for (const el of top.querySelectorAll('h1, h2, p, b, .chip, .big, .quiet, .themes span')) {
     if (!shown(el)) continue;
     if (el.scrollWidth > el.clientWidth + 2 && el.clientWidth > 0) found.push(`the words in "${name(el)}" are cut off`);

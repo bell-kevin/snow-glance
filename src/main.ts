@@ -103,10 +103,11 @@ function drawCamera(c: Camera) {
   const roadsLink = c.owner.roads ? `<a class="big" href="${safe(c.owner.roads)}" target="_blank" rel="noopener">${safe(c.owner.state)} road report</a>` : '';
   const shown = c.owner.show === 'picture' && c.link;
   // A page of theirs has no way back of its own, so it opens in this tab, where the phone's Back button returns here.
-  const away = c.owner.show === 'page' && c.link;
+  // A browser won't show a picture without https inside a page that has it.
+  const away = c.link && (c.owner.show === 'page' || c.link.startsWith('http:'));
   const see = shown ? ''
-    : c.owner.show === 'link' && c.link ? '<button type="button" class="big big-plain" data-do="photo">See the picture</button>'
     : away ? `<a class="big big-plain" href="${safe(c.link)}" rel="noopener">See the picture</a>`
+    : c.owner.show === 'link' && c.link ? '<button type="button" class="big big-plain" data-do="photo">See the picture</button>'
     : `<a class="big big-plain" href="${safe(c.owner.link)}" target="_blank" rel="noopener">Open their camera map</a>`;
   card.classList.remove('card-open');
   card.innerHTML = `
