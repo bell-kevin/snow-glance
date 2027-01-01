@@ -125,7 +125,39 @@ async function phone({ width, height, scale = 1, scheme = 'light', duck = false 
     await page.locator('.row').first().click();
     await page.waitForTimeout(2500);
     await see('4-camera');
+    // A picture fills the screen, and both its button and the phone's own Back lead to the same camera on the same map.
+    const spot = () => page.evaluate(() => [localStorage.getItem('snow-glance-view'), document.querySelector('.card h1, .card h2')?.parentElement?.textContent.replace(/\s+/g, ' ').trim()].join(' | '));
+    const back = page.getByRole('button', { name: 'Back to the map' });
+    const same = async (what, was) => {
+      await page.waitForTimeout(700);
+      if (await back.isVisible()) problems.push(`${who}: ${what} leaves the picture open`);
+      if ((await spot()) !== was) problems.push(`${who}: ${what} leads to ${await spot()} instead of ${was}`);
+    };
+    let was = await spot();
+    await page.locator('.picture').click();
+    await back.waitFor({ timeout: 5000 });
+    await see('4-picture');
+    await page.goBack();
+    await same('the phone’s Back', was);
+    await page.locator('.picture').click();
+    await page.keyboard.press('Escape');
+    await same('Escape', was);
+    for (const [place, leave] of [['Route 12 at Mile 88', () => back.click()], ['Hill Rd at Mile 2', () => page.goBack()]]) {
+      await page.getByRole('button', { name: 'Close' }).click();
+      await page.getByRole('button', { name: 'Show where I am' }).click();
+      await page.waitForTimeout(2000);
+      await page.locator('.row', { hasText: place }).click();
+      await page.waitForTimeout(1500);
+      was = await spot();
+      await page.getByText('See the picture').click();
+      await page.waitForTimeout(700);
+      await leave();
+      await page.getByRole('button', { name: 'Close' }).waitFor({ timeout: 15000 });
+      await same(`Back from ${place}`, was);
+    }
+    await see('4-page-of-its-own');
     await page.getByRole('button', { name: 'Close' }).click();
+    if (!(await page.getByRole('button', { name: 'Hide list' }).isVisible())) await page.getByRole('button', { name: 'List', exact: true }).click();
     await page.getByRole('button', { name: 'Hide list' }).click();
     await page.getByRole('button', { name: /^Dry/ }).click();
     await see('5-without-dry');
@@ -140,7 +172,7 @@ async function phone({ width, height, scale = 1, scheme = 'light', duck = false 
     if ((await page.evaluate(() => document.documentElement.dataset.theme)) !== 'dark') problems.push(`${who}: dark mode didn't come on`);
     await see('8-about-dark');
   } catch (e) {
-    problems.push(`${who}: ${e.message.split('\n')[0]}`);
+    problems.push(`${who}: ${e.message.split("\n").slice(0, 3).join(" ")}`);
     await page.screenshot({ path: join(out, `${who}-stuck.png`), timeout: 8000 }).catch(() => {});
   }
   await context.close();
@@ -172,7 +204,7 @@ await plain.getByRole('button', { name: 'Try again' }).click({ timeout: 10000 })
 await plain.locator('.row').first().waitFor({ timeout: 10000 }).catch(() => problems.push('without a map there is no list'));
 await plain.getByRole('combobox').fill('lincoln, ne');
 await plain.getByRole('option', { name: 'Lincoln, NE' }).click({ timeout: 10000 }).catch(() => problems.push('without a map no town can be picked'));
-await plain.getByText(/ mi$/).first().waitFor({ timeout: 10000 }).catch(() => problems.push('without a map the list is not around the town'));
+await plain.getByText(/\smi$/).first().waitFor({ timeout: 10000 }).catch(() => problems.push('without a map the list is not around the town'));
 await plain.screenshot({ path: join(out, 'no-map.png') });
 for (const p of await plain.evaluate(untidy)) problems.push(`no map: ${p}`);
 

@@ -176,7 +176,11 @@ export function makeMap(holder: HTMLElement, start: (Spot & { zoom: number }) | 
   map.on('moveend', hooks.onMove);
 
   // What people look at is the middle of what they can see, not of what lies under the card.
+  let making = false;
   const room = () => {
+    // Making room moves the map, and then the card is drawn again with what's in view now. If that one asked for room
+    // too, a card that grows and shrinks with what's in view would go on forever.
+    if (making) return;
     const box = holder.getBoundingClientRect();
     const card = document.getElementById('card')?.getBoundingClientRect();
     const bar = document.querySelector('.bar')?.getBoundingClientRect();
@@ -187,9 +191,11 @@ export function makeMap(holder: HTMLElement, start: (Spot & { zoom: number }) | 
       left: beside ? Math.round(card.right - box.left) : 0,
       right: 0,
     };
-    // Setting it moves the map, which draws the card again, which asks for room again.
     const was = map.getPadding();
-    if ((Object.keys(next) as (keyof typeof next)[]).some((k) => Math.abs((was[k] ?? 0) - next[k]) > 3)) map.setPadding(next);
+    if (!(Object.keys(next) as (keyof typeof next)[]).some((k) => Math.abs((was[k] ?? 0) - next[k]) > 3)) return;
+    making = true;
+    map.setPadding(next);
+    making = false;
   };
   room();
 

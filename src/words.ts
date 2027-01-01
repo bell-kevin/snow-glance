@@ -14,8 +14,9 @@ export function ago(at: number, now: number): string {
   const minutes = Math.max(0, Math.round((now - at) / 60));
   if (minutes < 2) return 'just now';
   if (minutes < 60) return `${minutes} min ago`;
-  const hours = Math.round(minutes / 60);
-  return `${hours} ${hours === 1 ? 'hour' : 'hours'} ago`;
+  // Roads change within the hour, so an hour and a half isn't rounded to two.
+  const [hours, rest] = [Math.floor(minutes / 60), minutes % 60];
+  return `${hours} hr${rest ? ` ${rest} min` : ''} ago`;
 }
 
 export const isOld = (at: number, now: number) => now - at > OLD;

@@ -132,7 +132,7 @@ class Lists(unittest.TestCase):
         self.assertEqual(set(OWNERS), set(catalog.OWNERS))
         for o in OWNERS.values():
             self.assertTrue(o["roads"].startswith("https://") and o["link"].startswith("https://"), o["id"])
-            self.assertIn(o["show"], ("picture", "link", "no"))
+            self.assertIn(o["show"], ("picture", "link", "page", "no"))
 
     def test_closest_weather(self):
         near = weather.near([(41, -99, -1.0, "", 0), (41.5, -99, 2.0, "", 0), (45, -99, 9.0, "", 0), (20, -99, 9.0, "", 0)], 41.1, -99)
