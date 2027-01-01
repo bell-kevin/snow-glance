@@ -1,0 +1,20 @@
+{
+  "name": "CLIP ViT-B/32",
+  "by": "OpenAI",
+  "license": "MIT",
+  "file": "clip-vit-base-patch32-vision.onnx",
+  "url": "https://huggingface.co/Xenova/clip-vit-base-patch32/resolve/6b7c523703ae26e39be4b03774966f8571c7f523/onnx/vision_model.onnx",
+  "sha256": "fd6e1402a588279d1723c7534d4bcba5bc0b14b47dfab0e46f8c47b8270d7d40",
+  "size": 224,
+  "mean": [
+    0.48145466,
+    0.4578275,
+    0.40821073
+  ],
+  "spread": [
+    0.26862954,
+    0.26130258,
+    0.27577711
+  ],
+  "output": "image_embeds"
+}

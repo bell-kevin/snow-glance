@@ -1,0 +1,24 @@
+name: Probe6
+on: { push: { branches: [probe6] } }
+permissions: { contents: write }
+env: { GH_TOKEN: '${{ github.token }}' }
+jobs:
+  rehearse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: '3.13' }
+      - run: pip install -q -r cameras/requirements.txt
+      - run: nproc; time python cameras/round.py roads 8; ls -l roads
+      - run: |
+          python - <<'P'
+          import json, collections
+          c, n, s = (json.load(open(f"roads/{f}.json")) for f in ("cameras", "now", "state"))
+          by = collections.defaultdict(collections.Counter)
+          for (i, _, _, _, o, _), l in zip(c["cameras"], n["look"]): by[o][l] += 1
+          for o, k in by.items(): print(o, dict(k))
+          print(len(s), "tried", sum("p" in v for v in s.values()), "read")
+          P
+      - run: mkdir out && cp roads/cameras.json roads/now.json out/ && git init -q -b rehearsal out && cd out && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com" && git add -A && git commit -qm "Rehearsal" && git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" rehearsal
