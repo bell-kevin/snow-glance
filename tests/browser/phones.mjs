@@ -231,13 +231,18 @@ async function phone({ width, height, scale = 1, scheme = 'light', duck = false 
     await page.waitForTimeout(2500);
     await see('4-town');
     await page.getByRole('button', { name: 'Close' }).click();
-    // The open list is taller than the counts. Even if that leaves no camera in sight, there's a way to close it.
+    // The open list covers more of the map than the counts do, but it has the same cameras, and a way to close it.
     await page.evaluate(() => localStorage.setItem('snow-glance-view', JSON.stringify({ lat: 41.4128, lng: -99.6393, zoom: 12.5 })));
     await page.reload();
-    await page.getByRole('button', { name: 'List', exact: true }).click({ timeout: 20000 });
+    await page.getByRole('button', { name: 'List', exact: true }).waitFor({ timeout: 20000 });
     await page.waitForTimeout(1500);
-    if (!(await page.getByRole('button', { name: 'Hide list' }).isVisible())) problems.push(`${who}: the open list can't be closed when it's empty`);
-    await see('4-empty-list');
+    const counts = () => page.locator('.card h1').innerText();
+    const before = await counts();
+    await page.getByRole('button', { name: 'List', exact: true }).click();
+    await page.waitForTimeout(1500);
+    if (!(await page.locator('.row').count()) || (await counts()) !== before) problems.push(`${who}: "${before}" turns into "${await counts()}" with ${await page.locator('.row').count()} in the list`);
+    if (!(await page.getByRole('button', { name: 'Hide list' }).isVisible())) problems.push(`${who}: the open list can't be closed`);
+    await see('4-short-list');
     if (!(await page.getByRole('button', { name: 'Hide list' }).isVisible())) await page.getByRole('button', { name: 'List', exact: true }).click();
     await page.getByRole('button', { name: 'Hide list' }).click();
     await page.getByRole('button', { name: /^Dry/ }).click();
