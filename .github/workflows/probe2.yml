@@ -1,18 +1,12 @@
 name: Probe2
 on: { push: { branches: [probe2] } }
-permissions: { contents: write }
-env: { GH_TOKEN: '${{ github.token }}' }
+permissions: { contents: read }
 jobs:
-  hunt:
+  ages:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with: { python-version: '3.13' }
-      - run: pip install -q -r cameras/requirements.txt && bash probe/models2.sh
-      - run: python cameras/catalog.py catalog.json
-      - run: python probe/hunt.py 9
-      - run: bash probe/send.sh out set-hunt
-      - run: python probe/feats.py 10
-      - run: bash probe/send.sh feat feat-hunt
+      - run: pip install -q -r cameras/requirements.txt && python probe/ages.py

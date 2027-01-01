@@ -5,6 +5,7 @@ the two small files that the site reads (src/data.ts has their shape).
 
 One picture at a time from each owner, with a pause in between. Pictures stay in memory and are gone once read.
 """
+import collections
 import hashlib
 import json
 import pathlib
@@ -47,7 +48,7 @@ def due(cameras, state, at):
     return [name for _, name in sorted(out)]
 
 
-def fetch_all(cameras, names, state, end, done):
+def fetch_all(cameras, names, state, end, done, problems):
     by_owner = {}
     for name in names:
         by_owner.setdefault(cameras[name]["owner"], []).append(name)
@@ -66,8 +67,9 @@ def fetch_all(cameras, names, state, end, done):
                 done.put((name, seen, mark, taken))
             except NotNew:
                 failed = 0
-            except Exception:  # a broken camera is normal
+            except Exception as problem:  # a broken camera is normal
                 failed += 1
+                problems[cameras[name]["owner"]].append(f"{type(problem).__name__} {problem}"[:60])
             time.sleep(max(0, PAUSE - (time.time() - start)))
 
     threads = [threading.Thread(target=fetch, args=(mine,)) for mine in by_owner.values()]
@@ -132,8 +134,8 @@ def main(folder, minutes="30"):
     names = due(cameras, state, int(start))
     print(f"{len(cameras)} cameras, {sum(c['cold'] for c in cameras.values())} in the cold, {len(names)} due")
 
-    done, look = queue.Queue(maxsize=64), Look()
-    fetchers = fetch_all(cameras, names, state, start + float(minutes) * 60, done)
+    done, look, problems = queue.Queue(maxsize=64), Look(), collections.defaultdict(list)
+    fetchers = fetch_all(cameras, names, state, start + float(minutes) * 60, done, problems)
     count, lock = [0], threading.Lock()
 
     def work():
@@ -166,6 +168,8 @@ def main(folder, minutes="30"):
     for name, body in {"list.json": {**saved, "cameras": cameras}, "state.json": state, "cameras.json": listed, "now.json": now}.items():
         (folder / name).write_text(json.dumps(body, separators=(",", ":"), ensure_ascii=False))
     said = {l: now["look"].count(l) for l in LETTERS}
+    for owner, failed in problems.items():
+        print(f"{owner}: {len(failed)} didn't answer with a picture, mostly {collections.Counter(failed).most_common(1)[0][0]}")
     print(f"{count[0]} pictures in {at - start:.0f} seconds. The map: {said['s']} snowy, {said['w']} wet, {said['d']} dry, {said['?']} can't tell")
 
 

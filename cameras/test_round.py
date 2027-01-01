@@ -75,7 +75,9 @@ class Looks(unittest.TestCase):
         self.assertEqual(Look.decide([0.4, 0.3, 0.3, 0.0], FREEZING)[0], "?")
 
     def test_no_snow_where_it_is_warm(self):
-        self.assertNotEqual(Look.decide(SNOW, WARM)[0], "s")
+        self.assertEqual(Look.decide(SNOW, WARM)[0], "?")
+        self.assertEqual(Look.decide(SNOW, [(10, 15.0, "", 0), (40, 3.0, "", 2000)])[0], "s")  # a cold mountain nearby
+        self.assertEqual(Look.decide(DRY, WARM)[0], "d")
 
     def test_three_square_views(self):
         for shape in ((240, 352, 3), (1080, 1920, 3), (500, 300, 3)):

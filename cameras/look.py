@@ -5,6 +5,7 @@ part of our own (head.npz, taught by teach.py) turns those into four shares that
 """
 import hashlib
 import json
+import math
 import pathlib
 import urllib.request
 
@@ -50,7 +51,7 @@ def shape(found):
 
 
 class Look:
-    WARM = 12.0  # degrees C at every one of the closest stations: no snow on any road
+    WARM = 2.0  # degrees C at the coldest of the closest stations: above this, snow on a road gets less and less likely
 
     def __init__(self, threads=2):
         options = onnxruntime.SessionOptions()
@@ -78,8 +79,9 @@ class Look:
     def decide(p, near=()):
         """One letter (s snowy, w wet, d dry, ? can't tell) and how sure it is."""
         p = [float(v) for v in p]
-        if near and min(c for _, c, _, _ in near) > Look.WARM:
-            p = [0.0, p[1], p[2], p[3] + p[0]]
+        if near and (warm := min(c for _, c, _, _ in near) - Look.WARM) > 0 and p[0] < 1:
+            odds = p[0] / (1 - p[0]) * math.exp(-warm / 2)
+            p = [odds / (1 + odds), p[1], p[2], p[3] + p[0] - odds / (1 + odds)]  # what it loses becomes doubt
         best = max(range(3), key=lambda i: p[i])
         if p[3] >= p[best] or p[best] < SURE:
             return "?", max(p[3], 1 - p[best])
