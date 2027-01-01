@@ -223,7 +223,8 @@ async function phone({ width, height, scale = 1, scheme = 'light', duck = false 
     await see('4-tapped');
     // A camera in the middle of a town, whose name is still there to read (for the eye, in the pictures).
     await page.getByRole('button', { name: 'Close' }).click();
-    await page.getByRole('button', { name: 'Show where I am' }).click();
+    await page.getByRole('combobox').fill('broken bow, ne');
+    await page.getByRole('option', { name: 'Broken Bow, NE' }).click();
     await page.waitForTimeout(2000);
     await page.getByRole('button', { name: 'List', exact: true }).click();
     await page.locator('.row', { hasText: 'Main St at 3rd Ave' }).click();
