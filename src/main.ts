@@ -7,6 +7,7 @@ import { watchLetters } from './lib/letters.ts';
 import { keepRoom } from './lib/room.ts';
 import type { RoadMap } from './map.ts';
 import { makeMap, shape } from './map.ts';
+import { clock, newest, printed } from './times.ts';
 import type { Place, Spot } from './search.ts';
 import { findPlaces, miles, readQuery, rowsFor } from './search.ts';
 import { ago, caution, headline, isOld, LOOKS, NAMES, summary } from './words.ts';
@@ -82,6 +83,7 @@ function drawSummary() {
     ? here.filter((c) => !hidden.has(c.look)).map((c) => ({ c, away: spot ? miles(spot, c) : 0 })).sort((a, b) => order(a.c) - order(b.c) || a.away - b.away).slice(0, 60)
     : [];
   card.classList.toggle('card-open', listed);
+  card.classList.remove('card-camera');
   card.innerHTML = `
     <h1>${summary(counts)}</h1>
     <div class="chips" role="group" aria-label="Show on the map">
@@ -94,13 +96,15 @@ function drawSummary() {
     </div>`;
 }
 
-const guessed = (c: Camera) => `The guess is from a picture at ${new Date(c.at * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}, ${ago(c.at, now())}.`;
 const credit = (c: Camera) => safe(c.owner.credit ?? `Camera: ${c.owner.name}`);
-const picture = (c: Camera) => `<img src="${safe(c.link)}" alt="The newest picture from this camera" referrerpolicy="no-referrer" />`;
+const timed = (at: number, c: Camera) => `${clock(at, c)}, ${ago(at, now())}`;
+/** What's known about the time of the newest picture, which isn't always the one that the guess came from. */
+const taken = (c: Camera, at: number | null) => (at ? timed(at, c) : printed(c) ? 'their newest. Its time is printed on it' : 'their newest. They don’t say when it was taken');
+const same = (c: Camera, at: number | null) => at !== null && Math.abs(at - c.at) < 90;
 
 function drawCamera(c: Camera) {
   const old = isOld(c.at, now());
-  const roadsLink = c.owner.roads ? `<a class="big" href="${safe(c.owner.roads)}" target="_blank" rel="noopener">${safe(c.owner.state)} road report</a>` : '';
+  const roadsLink = c.owner.roads ? `<a class="big" href="${safe(c.owner.roads)}" target="_blank" rel="noopener" aria-label="${safe(c.owner.state)} road report">Road report</a>` : '';
   const shown = c.owner.show === 'picture' && c.link;
   // A page of theirs has no way back of its own, so it opens in this tab, where the phone's Back button returns here.
   // A browser won't show a picture without https inside a page that has it.
@@ -108,23 +112,38 @@ function drawCamera(c: Camera) {
   const see = shown ? ''
     : away ? `<a class="big big-plain" href="${safe(c.link)}" rel="noopener">See the picture</a>`
     : c.owner.show === 'link' && c.link ? '<button type="button" class="big big-plain" data-do="photo">See the picture</button>'
-    : `<a class="big big-plain" href="${safe(c.owner.link)}" target="_blank" rel="noopener">Open their camera map</a>`;
+    : `<a class="big big-plain" href="${safe(c.owner.link)}" target="_blank" rel="noopener">Camera map</a>`;
   card.classList.remove('card-open');
+  card.classList.add('card-camera');
   card.innerHTML = `
     <div class="camera-top">
-      <span class="badge badge-big badge-${c.look}">${shape(c.look, 30)}</span>
-      <div><h1>${headline(c)}</h1><p>${safe(c.place)}</p></div>
+      <span class="badge badge-${c.look}">${shape(c.look, 24)}</span>
+      <h1>${headline(c)}</h1>
       <button type="button" class="round" data-do="close" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
     </div>
-    ${shown ? `<button type="button" class="picture" data-do="photo">${picture(c)}</button>` : ''}
-    <p class="${old ? 'warn' : ''}">${shown ? '<span class="newest">That’s their newest picture. </span>' : ''}${guessed(c)}${old ? ' The road may have changed since.' : ''} ${caution(c)}</p>
+    <p class="place">${safe(c.place)}</p>
+    ${shown ? '<button type="button" class="picture" data-do="photo"><img alt="The newest picture from this camera" referrerpolicy="no-referrer" /></button><p class="note newest"></p>' : ''}
+    <p class="${old ? 'warn' : ''}">${shown ? 'The guess is from' : 'From'} a picture at ${timed(c.at, c)}.${old ? ' The road may have changed since.' : ''} ${caution(c)}</p>
     <div class="two">${see}${roadsLink}</div>
-    <p class="note">${away ? 'The picture opens on a page of its own. Your phone’s Back button brings you back here. ' : ''}${credit(c)}. A computer’s guess from one picture. It can be wrong.</p>`;
+    <p class="note">${away ? 'The picture opens on its own page. Your phone’s Back button brings you back. ' : ''}A computer’s guess. It can be wrong.${shown || !c.link ? ` ${credit(c)}.` : ''}</p>`;
   card.scrollTop = 0;
-  const img = card.querySelector('img');
+  const [img, say] = [card.querySelector('img'), card.querySelector('.newest')];
+  if (!img || !say) return;
   // A picture that won't load leaves no hole, and one that did changes how much of the map is free.
-  img?.addEventListener('error', () => { img.parentElement?.remove(); card.querySelector('.newest')?.remove(); map?.room(); });
-  img?.addEventListener('load', () => map?.room());
+  img.addEventListener('error', () => {
+    img.parentElement?.remove();
+    say.remove();
+    map?.room();
+  });
+  img.addEventListener('load', () => map?.room());
+  const caption = (at: number | null) => {
+    say.textContent = at ? `Newest picture: ${timed(at, c)}.` : `Newest picture. ${printed(c) ? 'Its time is printed on it' : 'They don’t say when it was taken'}.`;
+  };
+  caption(null);
+  void newest(c).then(({ src, at }) => {
+    caption(at);
+    img.src = src;
+  });
 }
 
 function draw() {
@@ -182,10 +201,17 @@ function drawPhoto() {
   }
   photo.innerHTML = `
     <button type="button" class="big photo-back" data-do="back"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6" /></svg>Back to the map</button>
-    <div class="photo-box"><p>Getting their newest picture…</p>${picture(c)}</div>
+    <div class="photo-box"><p>Getting their newest picture…</p><img alt="The newest picture from this camera" referrerpolicy="no-referrer" /></div>
     <div class="photo-text"><h2 id="photo-title">${safe(c.place)}</h2>
-      <p>${headline(c)}. ${guessed(c)} This one may be newer.</p>
+      <p class="this"></p>
+      <p class="guess"></p>
       <p class="note">${credit(c)}</p></div>`;
+  const tell = (at: number | null) => {
+    const [mine, guess] = ['.this', '.guess'].map((s) => photo.querySelector(s)) as [HTMLElement, HTMLElement];
+    mine.innerHTML = `<b>This picture:</b> ${taken(c, at)}.`;
+    guess.innerHTML = `<b>Our guess:</b> ${headline(c).toLowerCase()}, from ${same(c, at) ? 'this same picture' : `a picture at ${timed(c.at, c)}`}.`;
+  };
+  tell(null);
   const [box, say, img] = ['.photo-box', '.photo-box p', 'img'].map((s) => photo.querySelector(s)) as [HTMLElement, HTMLElement, HTMLImageElement];
   // The box takes the picture's own shape, which is known as soon as its first bytes are in.
   photo.classList.add('photo-wait');
@@ -198,6 +224,10 @@ function drawPhoto() {
     if (img.naturalWidth || Date.now() - since > 4000) photo.classList.remove('photo-wait');
   };
   look();
+  void newest(c).then(({ src, at }) => {
+    tell(at);
+    img.src = src;
+  });
   img.addEventListener('load', look);
   img.addEventListener('error', () => {
     photo.classList.remove('photo-wait');

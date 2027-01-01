@@ -4,8 +4,7 @@ import type { GeoJSONSource, StyleSpecification } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { Camera, Look } from './data.ts';
-import { lettersScale } from './lib/letters.ts';
-import { dress } from './mapLook.ts';
+import { CLEAR, dress, RING, ringRoom, ringSize } from './mapLook.ts';
 import type { Spot } from './search.ts';
 import { isOld } from './words.ts';
 
@@ -70,6 +69,7 @@ interface Hooks { onPick(id: string | null): void; onMove(): void; onFail(): voi
 
 export function makeMap(holder: HTMLElement, start: (Spot & { zoom: number }) | null, dark: boolean, hooks: Hooks): RoadMap | null {
   let isDark = dark;
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   let shown: Camera[] = [];
   let selected: string | null = null;
   let map: maplibre.Map;
@@ -110,7 +110,7 @@ export function makeMap(holder: HTMLElement, start: (Spot & { zoom: number }) | 
 
   let drawn = false;
   const addLayers = () => {
-    const big = Math.min(1.35, lettersScale());
+    const big = ringSize();
     const edge = isDark ? '#10151d' : '#ffffff';
     for (const look of Object.keys(COLORS) as Look[]) map.addImage(`mark-${look}`, mark(look, edge), { pixelRatio: 3 });
     map.addSource('cameras', { type: 'geojson', data: points() });
@@ -139,9 +139,12 @@ export function makeMap(holder: HTMLElement, start: (Spot & { zoom: number }) | 
       },
       paint: { 'icon-opacity': faded },
     });
+    // Nothing to see, but it takes the ring's room, so a town's name there moves aside (src/mapLook.ts).
+    map.addImage('room', { width: 64, height: 64, data: new Uint8Array(64 * 64 * 4) });
+    map.addLayer({ id: 'room', type: 'symbol', source: 'selected', layout: { 'icon-image': 'room', 'icon-size': ringRoom() / 64, 'icon-allow-overlap': true } });
     map.addLayer({
       id: 'selected', type: 'circle', source: 'selected',
-      paint: { 'circle-radius': 21 * big, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-width': 4, 'circle-stroke-color': isDark ? '#ffffff' : '#141a24' },
+      paint: { 'circle-radius': (RING - 2) * big, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-width': 4, 'circle-stroke-color': isDark ? '#ffffff' : '#141a24' },
     });
   };
   map.on('style.load', () => {
@@ -173,29 +176,60 @@ export function makeMap(holder: HTMLElement, start: (Spot & { zoom: number }) | 
     const layers = ['dots', 'marks'].filter((l) => map.getLayer(l));
     map.getCanvas().style.cursor = layers.length && map.queryRenderedFeatures(e.point, { layers }).length ? 'pointer' : '';
   });
-  map.on('moveend', hooks.onMove);
+  // A move that only makes room for the card draws the card again too, with what's in view now. If that one asked for
+  // room as well, a card that grows and shrinks with what's in view would go on forever.
+  map.on('moveend', (e) => {
+    if (!map.isMoving()) goal = null;
+    making = Boolean((e as { making?: boolean }).making);
+    hooks.onMove();
+    making = false;
+  });
 
-  // What people look at is the middle of what they can see, not of what lies under the card.
+  // What people look at is the middle of what they can see, not of what lies under the card. And a chosen camera stands
+  // clear of the card with its whole ring, until a finger moves the map.
+  let pad = { top: 0, bottom: 0, left: 0, right: 0 };
+  let goal: { center: maplibre.LngLat; zoom: number } | null = null;
+  let follow = false;
   let making = false;
+  map.on('movestart', (e) => {
+    if ((e as { originalEvent?: unknown }).originalEvent) follow = false;
+  });
+  const ease = (center: maplibre.LngLat, zoom: number, duration: number, data = {}) => {
+    map.easeTo({ center, zoom, padding: pad, duration: still() ? 0 : duration }, data);
+    goal = map.isMoving() ? { center, zoom } : null;
+  };
   const room = () => {
-    // Making room moves the map, and then the card is drawn again with what's in view now. If that one asked for room
-    // too, a card that grows and shrinks with what's in view would go on forever.
     if (making) return;
     const box = holder.getBoundingClientRect();
     const card = document.getElementById('card')?.getBoundingClientRect();
     const bar = document.querySelector('.bar')?.getBoundingClientRect();
     const beside = card && card.width < box.width * 0.6 && card.height > 0 && box.width > box.height;
+    const top = beside ? 0 : Math.round(bar?.height ?? 0);
     const next = {
-      top: beside ? 0 : Math.round(bar?.height ?? 0),
-      bottom: card && !beside ? Math.min(Math.round(box.height * 0.6), Math.round(box.bottom - card.top)) : 0,
+      top,
+      bottom: card && !beside ? Math.min(Math.round(box.height - top - 20), Math.round(box.bottom - card.top)) : 0,
       left: beside ? Math.round(card.right - box.left) : 0,
       right: 0,
     };
-    const was = map.getPadding();
-    if (!(Object.keys(next) as (keyof typeof next)[]).some((k) => Math.abs((was[k] ?? 0) - next[k]) > 3)) return;
-    making = true;
-    map.setPadding(next);
-    making = false;
+    const changed = (Object.keys(next) as (keyof typeof next)[]).some((k) => Math.abs(pad[k] - next[k]) > 3);
+    if (changed) pad = next;
+    const { center, zoom } = goal ?? { center: map.getCenter(), zoom: map.getZoom() };
+    let to = center;
+    const c = follow ? shown.find((s) => s.id === selected) : undefined;
+    if (c) {
+      // Where the camera will stand once the map has come to rest, and how far that is from where its ring fits.
+      const closer = 2 ** (zoom - map.getZoom());
+      const [mark, middle] = [map.project([c.lng, c.lat]), map.project(center)];
+      const off = (from: number, till: number, away: number) => {
+        const half = Math.max(0, (till - from) / 2 - RING * ringSize() - CLEAR);
+        return Math.min(half, Math.max(-half, away)) - away;
+      };
+      const [dx, dy] = [off(pad.left, box.width - pad.right, (mark.x - middle.x) * closer), off(pad.top, box.height - pad.bottom, (mark.y - middle.y) * closer)];
+      if (Math.hypot(dx, dy) > 1) to = map.unproject([middle.x - dx / closer, middle.y - dy / closer]);
+    }
+    if (!changed && to === center) return;
+    if (c || goal) ease(to, zoom, 400, { making: true });
+    else map.setPadding(pad, { making: true });
   };
   room();
 
@@ -217,13 +251,16 @@ export function makeMap(holder: HTMLElement, start: (Spot & { zoom: number }) | 
   map.on('moveend', () => setTimeout(() => stale && fit()));
   new ResizeObserver(fit).observe(holder);
 
-  setTimeout(() => {
+  // Who made the map, for a while, and then behind a button of its own. They'd lie over a chosen camera on a small screen.
+  const foldCredits = () => {
     const credits = holder.querySelector('.maplibregl-ctrl-attrib');
-    credits?.classList.remove('maplibregl-compact-show');
-    credits?.removeAttribute('open');
-  }, CREDITS_MS);
+    // They open by themselves when the map first has any, which can be after a camera is open again.
+    if (!credits?.classList.contains('maplibregl-compact')) return void map.once('sourcedata', foldCredits);
+    credits.classList.remove('maplibregl-compact-show');
+    credits.removeAttribute('open');
+  };
+  setTimeout(foldCredits, CREDITS_MS);
 
-  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   let person: maplibre.Marker | null = null;
   return {
     show(cameras) {
@@ -233,9 +270,11 @@ export function makeMap(holder: HTMLElement, start: (Spot & { zoom: number }) | 
     },
     select(id) {
       selected = id;
+      follow = id !== null;
+      if (id) foldCredits();
       (map.getSource('selected') as GeoJSONSource | undefined)?.setData(ring());
     },
-    go: ({ lat, lng }, zoom) => void map.easeTo({ center: [lng, lat], zoom, duration: still() ? 0 : 700 }),
+    go: ({ lat, lng }, zoom) => ease(new maplibre.LngLat(lng, lat), zoom, 700),
     me({ lat, lng }) {
       if (!person) {
         const dot = document.createElement('div');

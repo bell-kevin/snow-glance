@@ -3,6 +3,7 @@
 export type Look = 'snowy' | 'wet' | 'dry' | 'unsure';
 
 export interface Owner {
+  id: string;
   name: string;
   state: string;
   link: string;
@@ -38,7 +39,7 @@ export interface Roads {
 export interface CameraFile {
   v: 1;
   list: string;
-  owners: Record<string, Owner>;
+  owners: Record<string, Omit<Owner, 'id'>>;
   cameras: [id: string, lat: number, lng: number, place: string, owner: string, link: string][];
 }
 
@@ -66,11 +67,12 @@ const LOOKS: Record<string, Look> = { s: 'snowy', w: 'wet', d: 'dry', '?': 'unsu
 /** Puts the two files together. Cameras with nothing to say about now are left out. */
 export function join(list: CameraFile, now: NowFile, at: number): Roads {
   const cameras: Camera[] = [];
+  const owners: Record<string, Owner> = Object.fromEntries(Object.entries(list.owners).map(([id, owner]) => [id, { ...owner, id }]));
   list.cameras.forEach(([id, lat, lng, place, owner, link], i) => {
     const look = LOOKS[now.look[i]];
     const taken = now.made - (now.ago[i] ?? 0) * 60;
-    if (!look || at - taken > GONE || !list.owners[owner]) return;
-    cameras.push({ id, lat, lng, place, link, owner: list.owners[owner], look, sure: Number(now.sure[i] ?? 0) / 10, at: taken, celsius: now.celsius[i] ?? null });
+    if (!look || at - taken > GONE || !owners[owner]) return;
+    cameras.push({ id, lat, lng, place, link, owner: owners[owner], look, sure: Number(now.sure[i] ?? 0) / 10, at: taken, celsius: now.celsius[i] ?? null });
   });
   return { made: now.made, cameras };
 }
