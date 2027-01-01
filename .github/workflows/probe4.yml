@@ -1,0 +1,17 @@
+name: Probe4
+on: { push: { branches: [probe4] } }
+permissions: { contents: write }
+env: { GH_TOKEN: '${{ github.token }}' }
+jobs:
+  newyork:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: '3.13' }
+      - run: pip install -q -r cameras/requirements.txt openpyxl && bash probe/models2.sh
+      - run: python probe/newyork.py
+      - run: bash probe/send.sh out set-ny2
+      - run: python probe/feats.py 10
+      - run: bash probe/send.sh feat feat-ny2
