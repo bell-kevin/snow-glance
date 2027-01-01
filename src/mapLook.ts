@@ -4,7 +4,7 @@
  * roads, water and names colors that can be told apart, and makes the names
  * bigger for people whose phone enlarges its text.
  */
-import type { LayerSpecification, Map as MapLibre } from 'maplibre-gl';
+import type { ExpressionSpecification, LayerSpecification, Map as MapLibre } from 'maplibre-gl';
 import { lettersScale } from './lib/letters.ts';
 
 type Paint = Parameters<MapLibre['setPaintProperty']>[1];
@@ -67,13 +67,23 @@ export function paintFor(layer: LayerSpecification, look: Look): [property: stri
   return [];
 }
 
+/** Close up, a town's name may step aside for the ring around a chosen camera, instead of lying under it or going away. */
+export function aside(anchor: unknown): ExpressionSpecification {
+  const first = typeof anchor === 'string' ? anchor : 'center';
+  const ways = [['bottom', [0, -2.3]], ['top', [0, 2.3]], ['left', [2.3, 0]], ['right', [-2.3, 0]]].filter(([way]) => way !== first).flat();
+  return ['step', ['zoom'], ['literal', [first, [0, 0]]], 9.5, ['literal', [first, [0, 0], ...ways]]] as never;
+}
+
 export function dress(map: MapLibre, dark: boolean) {
   const scale = Math.min(1.6, lettersScale());
   for (const layer of map.getStyle().layers) {
     for (const [property, value] of paintFor(layer, dark ? DARK : LIGHT)) map.setPaintProperty(layer.id, property as Paint, value as never);
     if (layer.type !== 'symbol') continue;
     // The dark style has its towns in capitals, the light one doesn't. Capitals are slower to read and take more room.
-    if (layer['source-layer'] === 'place') map.setLayoutProperty(layer.id, 'text-transform', 'none');
+    if (layer['source-layer'] === 'place') {
+      map.setLayoutProperty(layer.id, 'text-transform', 'none');
+      map.setLayoutProperty(layer.id, 'text-variable-anchor-offset', aside(layer.layout?.['text-anchor']));
+    }
     if (scale > 1) {
       const size = layer.layout?.['text-size'];
       if (size !== undefined) map.setLayoutProperty(layer.id, 'text-size', enlarge(size, scale) as number);

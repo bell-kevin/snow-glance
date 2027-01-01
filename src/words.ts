@@ -25,12 +25,12 @@ export const fahrenheit = (celsius: number) => Math.round((celsius * 9) / 5 + 32
 
 /** What the picture can't show but matters for the road. */
 export function caution({ look, celsius }: Pick<Camera, 'look' | 'celsius'>): string {
-  if (look === 'unsure') return 'It’s too dark, blurry or blocked in the picture, or the road isn’t in view.';
+  if (look === 'unsure') return 'It’s too dark, blurry or blocked, or the road isn’t in view.';
   if (celsius === null) return '';
-  const air = `It’s ${fahrenheit(celsius)}°F at the closest weather station.`;
-  if (celsius <= 1 && look === 'wet') return `${air} Wet can be ice, and a camera can’t see the difference.`;
-  if (celsius <= 1 && look === 'dry') return `${air} Thin ice doesn’t show in a picture.`;
-  return air;
+  const air = `It’s ${fahrenheit(celsius)}°F nearby`;
+  if (celsius <= 1 && look === 'wet') return `${air}, so wet can be ice.`;
+  if (celsius <= 1 && look === 'dry') return `${air}, and thin ice doesn’t show.`;
+  return `${air}.`;
 }
 
 /** "12 of 40 cameras here look snowy". It never says that there is no snow, only that none was seen. */
